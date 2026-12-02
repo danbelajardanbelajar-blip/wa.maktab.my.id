@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.wa-bg {
+  background-color: #efeae2;
+  background-image: radial-gradient(#d8d2c7 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 3px; }
+:where(button, a, input, textarea):focus-visible { outline: 2px solid #047857; outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  #mobileBottomNav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  #contactList { padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+  #sendForm { padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px)); }
+  #backToListBtn { min-height: 44px; min-width: 44px; }
+  #newChatBtn { min-height: 44px; }
+}

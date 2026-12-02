@@ -1,0 +1,811 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-03 00:00:47 +07:00",
+  "title": "Kirim CSS lokal dan perbaiki aksesibilitas inbox",
+  "baseCommit": "2ae8dc06476b8f9709ac82d68d88ced17f4cc2f9",
+  "checks": "Build Tailwind 3.4.17 lulus. CSS lokal, breakpoint desktop, safe area, dan sintaks inline diverifikasi. Enam pengujian backend/frontend lulus serta git diff --check lulus. Audit tampilan browser fisik belum dilakukan.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file. Waktu setiap edit terdahulu tidak direkonstruksi.",
+  "records": [
+    {
+      "file": "package-lock.json",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:59:34 +07:00",
+      "stagedSha256": "b0d794d5664be667c4e83d112dcb39c46d1274ee86b6f3f2d433911b71e26f6a",
+      "diffSha256": "335e2ac1240ac12494a8e3b7bae109d6275cb5407ef78ce77f69d222cd2f2d2e",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 13,
+            "count": 0
+          },
+          "after": {
+            "line": 14,
+            "count": 55
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 27,
+            "count": 0
+          },
+          "after": {
+            "line": 83,
+            "count": 38
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 40,
+            "count": 0
+          },
+          "after": {
+            "line": 134,
+            "count": 28
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 46,
+            "count": 0
+          },
+          "after": {
+            "line": 168,
+            "count": 13
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 70,
+            "count": 0
+          },
+          "after": {
+            "line": 205,
+            "count": 13
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 108,
+            "count": 0
+          },
+          "after": {
+            "line": 256,
+            "count": 58
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 172,
+            "count": 0
+          },
+          "after": {
+            "line": 378,
+            "count": 14
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 308,
+            "count": 0
+          },
+          "after": {
+            "line": 528,
+            "count": 53
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 344,
+            "count": 0
+          },
+          "after": {
+            "line": 617,
+            "count": 15
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 390,
+            "count": 0
+          },
+          "after": {
+            "line": 678,
+            "count": 13
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 473,
+            "count": 0
+          },
+          "after": {
+            "line": 774,
+            "count": 92
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 500,
+            "count": 0
+          },
+          "after": {
+            "line": 893,
+            "count": 10
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 509,
+            "count": 0
+          },
+          "after": {
+            "line": 912,
+            "count": 14
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 548,
+            "count": 0
+          },
+          "after": {
+            "line": 965,
+            "count": 31
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 557,
+            "count": 0
+          },
+          "after": {
+            "line": 1005,
+            "count": 30
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 609,
+            "count": 0
+          },
+          "after": {
+            "line": 1087,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 615,
+            "count": 0
+          },
+          "after": {
+            "line": 1100,
+            "count": 186
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 648,
+            "count": 0
+          },
+          "after": {
+            "line": 1319,
+            "count": 21
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 672,
+            "count": 0
+          },
+          "after": {
+            "line": 1364,
+            "count": 77
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 821,
+            "count": 0
+          },
+          "after": {
+            "line": 1590,
+            "count": 10
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 830,
+            "count": 0
+          },
+          "after": {
+            "line": 1609,
+            "count": 159
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 839,
+            "count": 0
+          },
+          "after": {
+            "line": 1777,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 861,
+            "count": 0
+          },
+          "after": {
+            "line": 1806,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 878,
+            "count": 0
+          },
+          "after": {
+            "line": 1830,
+            "count": 16
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "package.json",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-03 00:00:18 +07:00",
+      "stagedSha256": "35f0629c2ab01b401029ea7fa1f8243e024cbf8d8b686b390c2f1f1ec6e0466b",
+      "diffSha256": "f047d5264066c560be148011766076b67a688bcc8f2c37c599736751642770f8",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 9,
+            "count": 1
+          },
+          "after": {
+            "line": 9,
+            "count": 2
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 14,
+            "count": 0
+          },
+          "after": {
+            "line": 16,
+            "count": 3
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "public/inbox.css",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-03 00:00:20 +07:00",
+      "stagedSha256": "034f9def2181d4d6b908919c08957c57b81b80d6a9693d6be048023301594ba7",
+      "diffSha256": "9d42015d68d8b0c3af856af835475f217ea42ee76c0399d99eeedf01f4d3b577",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 1
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-03 00:00:01 +07:00",
+      "stagedSha256": "37df374e3aebe72dc2c440bef5c2a2cb26bb1438e4e7064739b00da981e10c31",
+      "diffSha256": "2c422519242c706a3b8c190563fb3cf70c1a5567a5bc6106e354466c481ad2c7",
+      "symbols": [
+        "state",
+        "el",
+        "formatTime",
+        "d",
+        "escapeHtml",
+        "statusTick",
+        "renderConversations",
+        "q",
+        "phoneQuery",
+        "filtered",
+        "name",
+        "phone",
+        "active",
+        "display",
+        "initials",
+        "renderMessages",
+        "isOut",
+        "loadConversations",
+        "requestId",
+        "res",
+        "data",
+        "atLatest",
+        "list",
+        "messageKey",
+        "mergeMessages",
+        "messages",
+        "markVisibleAsRead",
+        "waId",
+        "throughId",
+        "readKey",
+        "updateHistoryControls",
+        "loadLatestMessages",
+        "response",
+        "wasAtLatest",
+        "existing",
+        "overlaps",
+        "hasNew",
+        "loadOlderMessages",
+        "selection",
+        "cursor",
+        "syncLayout",
+        "mobile",
+        "chatVisible",
+        "updateComposer",
+        "pending",
+        "failed",
+        "selectContact",
+        "contact",
+        "showNewMessage",
+        "nearEnd",
+        "refreshConversations",
+        "connectSSE",
+        "source",
+        "changed",
+        "target",
+        "init",
+        "health",
+        "draftPhone",
+        "digits",
+        "closeNewChat",
+        "searchNewChatContacts",
+        "query",
+        "button",
+        "sendMessage",
+        "impEl",
+        "parseCSV",
+        "rows",
+        "ch",
+        "normalizeWaPhone",
+        "extractGoogleContacts",
+        "headers",
+        "lowerHeaders",
+        "idxName",
+        "idxFirst",
+        "idxMid",
+        "idxLast",
+        "idxOrg",
+        "phoneIndices",
+        "result",
+        "seen",
+        "cols",
+        "rawCell",
+        "openImportModal",
+        "closeImportModal",
+        "file",
+        "notice",
+        "traps",
+        "targets",
+        "first",
+        "last"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 5,
+            "count": 1
+          },
+          "after": {
+            "line": 5,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 7,
+            "count": 11
+          },
+          "after": {
+            "line": 7,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 19,
+            "count": 1
+          },
+          "after": {
+            "line": 9,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 29,
+            "count": 1
+          },
+          "after": {
+            "line": 19,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 31,
+            "count": 1
+          },
+          "after": {
+            "line": 21,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 48,
+            "count": 1
+          },
+          "after": {
+            "line": 38,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 67,
+            "count": 1
+          },
+          "after": {
+            "line": 57,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 78,
+            "count": 1
+          },
+          "after": {
+            "line": 68,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 100,
+            "count": 1
+          },
+          "after": {
+            "line": 90,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 126,
+            "count": 1
+          },
+          "after": {
+            "line": 116,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 130,
+            "count": 1
+          },
+          "after": {
+            "line": 120,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 141,
+            "count": 0
+          },
+          "after": {
+            "line": 132,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 176,
+            "count": 1
+          },
+          "after": {
+            "line": 167,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 201,
+            "count": 1
+          },
+          "after": {
+            "line": 192,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 211,
+            "count": 1
+          },
+          "after": {
+            "line": 202,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 308,
+            "count": 4
+          },
+          "after": {
+            "line": 299,
+            "count": 6
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 342,
+            "count": 1
+          },
+          "after": {
+            "line": 335,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 535,
+            "count": 0
+          },
+          "after": {
+            "line": 529,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 629,
+            "count": 1
+          },
+          "after": {
+            "line": 623,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 632,
+            "count": 0
+          },
+          "after": {
+            "line": 627,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 655,
+            "count": 1
+          },
+          "after": {
+            "line": 650,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 679,
+            "count": 1
+          },
+          "after": {
+            "line": 673,
+            "count": 0
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 685,
+            "count": 1
+          },
+          "after": {
+            "line": 679,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 843,
+            "count": 1
+          },
+          "after": {
+            "line": 837,
+            "count": 3
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 846,
+            "count": 1
+          },
+          "after": {
+            "line": 842,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 849,
+            "count": 0
+          },
+          "after": {
+            "line": 846,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 854,
+            "count": 1
+          },
+          "after": {
+            "line": 851,
+            "count": 4
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 861,
+            "count": 1
+          },
+          "after": {
+            "line": 861,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 890,
+            "count": 0
+          },
+          "after": {
+            "line": 897,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 897,
+            "count": 1
+          },
+          "after": {
+            "line": 904,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 899,
+            "count": 1
+          },
+          "after": {
+            "line": 906,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 904,
+            "count": 0
+          },
+          "after": {
+            "line": 918,
+            "count": 19
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "src/inbox.css",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-02 23:59:22 +07:00",
+      "stagedSha256": "4cb93fa494fa3a9f91950f5ee0b66eb191d2761be69460786beca6d049dff003",
+      "diffSha256": "37d36c0bbe0140db00f0915aaf815e28e866d68903fddb4ea2976461a888bc68",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 21
+          },
+          "section": "module/file"
+        }
+      ]
+    }
+  ]
+}

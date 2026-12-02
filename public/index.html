@@ -2,21 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>WA Maktab — Live Chat Inbox</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    .wa-bg {
-      background-color: #efeae2;
-      background-image: radial-gradient(#d8d2c7 1px, transparent 1px);
-      background-size: 20px 20px;
-    }
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 3px; }
-    :where(button, a, input, textarea):focus-visible { outline: 2px solid #047857; outline-offset: 2px; }
-  </style>
+  <link rel="stylesheet" href="/inbox.css" />
 </head>
-<body class="bg-[#eae6df] h-[100dvh] w-screen overflow-hidden flex flex-col text-gray-800">
+<body class="bg-[#eae6df] h-[100dvh] w-full overflow-hidden flex flex-col text-gray-800">
 
   <!-- Password Modal (jika APP_PASSWORD aktif) -->
   <div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -26,9 +16,9 @@
       <label for="authPasswordInput" class="sr-only">Password dashboard</label>
       <input id="authPasswordInput" type="password" autocomplete="current-password" placeholder="Password dashboard"
         class="w-full border rounded-lg px-3 py-2 mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-      <p id="authError" role="alert" class="text-xs text-red-600 mb-3 hidden"></p>
+      <p id="authError" role="alert" class="text-xs text-red-700 mb-3 hidden"></p>
       <button id="authSubmitBtn"
-        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg transition">
+        class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-medium py-2 rounded-lg transition">
         Masuk
       </button>
     </div>
@@ -45,7 +35,7 @@
       <div id="newChatResults" class="max-h-[35dvh] overflow-y-auto divide-y divide-gray-100 mb-4"></div>
       <div class="flex justify-end gap-2">
         <button id="cancelNewChatBtn" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Batal</button>
-        <button id="confirmNewChatBtn" disabled class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg disabled:opacity-50">Mulai Chat</button>
+        <button id="confirmNewChatBtn" disabled class="px-4 py-2 text-sm bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg disabled:opacity-50">Mulai Chat</button>
       </div>
     </div>
   </div>
@@ -64,7 +54,7 @@
       <div class="p-5 overflow-y-auto space-y-4">
         <div class="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center bg-gray-50">
           <input id="csvFileInput" aria-label="Pilih file CSV kontak" type="file" accept=".csv,text/csv" class="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer" />
-          <p id="importSummary" class="text-xs text-gray-500 mt-2">Pilih file .csv hasil export Google Contacts</p>
+          <p id="importSummary" role="status" class="text-xs text-gray-600 mt-2">Pilih file CSV dari Google Contacts.</p>
         </div>
 
         <div id="importPreviewWrap" class="hidden">
@@ -75,7 +65,7 @@
 
       <div class="px-5 py-3 bg-[#f0f2f5] border-t border-gray-200 flex justify-end gap-2">
         <button id="cancelImportBtn" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-200 rounded-lg">Batal</button>
-        <button id="confirmImportBtn" disabled class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg transition">
+        <button id="confirmImportBtn" disabled class="px-4 py-2 text-sm font-medium bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-lg transition">
           Import Kontak
         </button>
       </div>
@@ -97,7 +87,7 @@
         </div>
 
         <div class="space-y-1 text-sm">
-          <a href="/" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-600 text-white font-medium">
+          <a href="/" aria-current="page" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-700 text-white font-medium">
             <span>💬</span><span>Inbox Chat</span>
           </a>
           <a href="/scheduler" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
@@ -123,11 +113,11 @@
       <div class="h-14 md:h-16 px-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <div class="md:hidden w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px]">WA</div>
-          <div class="font-semibold text-base md:text-sm text-gray-800">Percakapan</div>
+          <h1 class="font-semibold text-base md:text-sm text-gray-800">Percakapan</h1>
         </div>
         <button id="logoutBtn" type="button" class="ml-auto mr-2 px-2 py-2 text-xs text-gray-700 rounded-lg hover:bg-gray-200">Keluar</button>
         <button id="newChatBtn" title="Chat Baru"
-          class="px-3.5 py-2 md:px-3 md:py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+          class="px-3.5 py-2 md:px-3 md:py-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition">
           + Chat Baru
         </button>
       </div>
@@ -139,6 +129,7 @@
           class="w-full bg-[#f0f2f5] text-base md:text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
       </div>
       <p id="connectionStatus" role="status" class="px-3 py-1 text-xs text-gray-700">Memeriksa koneksi live…</p>
+      <p id="importNotice" role="status" class="hidden px-3 py-1 text-xs text-gray-700"></p>
       <div id="inboxStatus" class="p-4 text-sm text-gray-700 flex items-center gap-2">
         <p id="inboxStatusText" role="status">Memuat percakapan…</p>
         <button id="retryInboxBtn" hidden class="rounded border px-2 py-1">Coba lagi</button>
@@ -173,7 +164,7 @@
             ?
           </div>
           <div class="min-w-0">
-            <div id="chatName" class="font-semibold text-sm truncate">-</div>
+            <div id="chatName" tabindex="-1" class="font-semibold text-sm truncate">-</div>
             <div id="chatPhone" class="text-xs text-gray-500 truncate">-</div>
           </div>
         </div>
@@ -198,7 +189,7 @@
           <textarea id="messageInput" rows="1" placeholder="Ketik pesan..."
             class="flex-1 bg-white rounded-xl px-3.5 py-2.5 text-base md:text-sm resize-none max-h-32 focus:outline-none focus:ring-1 focus:ring-emerald-500"></textarea>
           <button type="submit" id="sendBtn"
-            class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-4 md:px-5 py-2.5 rounded-xl text-sm font-medium transition shrink-0">
+            class="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white px-4 md:px-5 py-2.5 rounded-xl text-sm font-medium transition shrink-0">
             Kirim
           </button>
         </form>
@@ -208,7 +199,7 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#111b21] text-gray-300 border-t border-white/10 grid grid-cols-4 text-[11px]">
-    <a href="/" class="flex flex-col items-center justify-center py-2 text-emerald-400 font-semibold">
+    <a href="/" aria-current="page" class="flex flex-col items-center justify-center py-2 text-emerald-400 font-semibold">
       <span class="text-base leading-none mb-0.5">💬</span>
       <span>Inbox</span>
     </a>
@@ -305,10 +296,12 @@
     }
 
     function statusTick(status) {
-      if (status === 'read') return '<span class="text-sky-500 font-semibold">✓✓</span>';
-      if (status === 'delivered') return '<span class="text-gray-500">✓✓</span>';
-      if (status === 'failed') return '<span class="text-red-500">!</span>';
-      return '<span class="text-gray-400">✓</span>';
+      const [symbol, label, color] = {
+        read: ['✓✓', 'Dibaca', 'text-sky-700'],
+        delivered: ['✓✓', 'Diterima', 'text-gray-600'],
+        failed: ['!', 'Pengiriman gagal', 'text-red-700'],
+      }[status] || ['✓', 'Terkirim', 'text-gray-600'];
+      return `<span class="${color}" title="${label}"><span aria-hidden="true">${symbol}</span><span class="sr-only">${label}</span></span>`;
     }
 
     function renderConversations() {
@@ -339,7 +332,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-medium text-sm truncate">${escapeHtml(display)}</span>
-                  <span class="text-[11px] text-gray-400 shrink-0">${formatTime(c.last_timestamp)}</span>
+                  <span class="text-xs text-gray-600 shrink-0">${formatTime(c.last_timestamp)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 mt-0.5">
                   <span class="text-xs text-gray-500 truncate">${escapeHtml(c.last_message || '')}</span>
@@ -533,6 +526,7 @@
       syncLayout();
       renderConversations();
       if (window.innerWidth >= 768) el.messageInput.focus();
+      else el.chatName.focus();
       await loadLatestMessages({ initial: true });
     }
 
@@ -626,10 +620,11 @@
       return digits.startsWith('0') ? '62' + digits.slice(1) : digits;
     }
 
-    function closeNewChat() {
+    function closeNewChat({ restoreFocus = true } = {}) {
       clearTimeout(contactSearchTimer);
       contactSearchRequest++;
       el.newChatModal.classList.add('hidden');
+      if (restoreFocus) el.newChatBtn.focus();
     }
 
     function searchNewChatContacts(delay = 0) {
@@ -652,7 +647,7 @@
             button.className = 'block w-full px-3 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-gray-50';
             button.textContent = contact.name ? `${contact.name} · +${contact.wa_id}` : `+${contact.wa_id}`;
             button.addEventListener('click', () => {
-              closeNewChat();
+              closeNewChat({ restoreFocus: false });
               selectContact(contact.wa_id, contact.name);
             });
             el.newChatResults.append(button);
@@ -676,13 +671,12 @@
         if (el.confirmNewChatBtn.disabled) el.newChatResults.querySelector('button')?.focus();
         else el.confirmNewChatBtn.click();
       }
-      if (e.key === 'Escape') closeNewChat();
     });
     el.cancelNewChatBtn.addEventListener('click', closeNewChat);
     el.confirmNewChatBtn.addEventListener('click', () => {
       const phone = draftPhone(el.newChatPhone.value);
       if (!phone) return;
-      closeNewChat();
+      closeNewChat({ restoreFocus: false });
       selectContact(phone);
     });
 
@@ -840,25 +834,37 @@
       return result;
     }
 
-    const openImportModal = () => {
+    let importTrigger;
+    const openImportModal = (event) => {
+      importTrigger = event?.currentTarget || impEl.openBtn;
       parsedImportContacts = [];
       impEl.fileInput.value = '';
-      impEl.summary.textContent = 'Pilih file .csv hasil export Google Contacts';
+      impEl.summary.textContent = 'Pilih file CSV dari Google Contacts.';
       impEl.previewWrap.classList.add('hidden');
       impEl.confirmBtn.disabled = true;
       impEl.modal.classList.remove('hidden');
+      impEl.fileInput.focus();
     };
     impEl.openBtn.addEventListener('click', openImportModal);
     document.getElementById('mobileImportBtn')?.addEventListener('click', openImportModal);
 
-    const closeImportModal = () => impEl.modal.classList.add('hidden');
+    const closeImportModal = () => {
+      impEl.modal.classList.add('hidden');
+      importTrigger?.focus();
+    };
     impEl.closeBtn.addEventListener('click', closeImportModal);
     impEl.cancelBtn.addEventListener('click', closeImportModal);
 
     impEl.fileInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const text = await file.text();
+      parsedImportContacts = [];
+      impEl.confirmBtn.disabled = true;
+      impEl.previewWrap.classList.add('hidden');
+      let text;
+      try { text = await file.text(); }
+      catch { impEl.summary.textContent = 'File tidak bisa dibaca. Pilih ulang file CSV.'; return; }
+      if (file !== impEl.fileInput.files?.[0]) return;
       parsedImportContacts = extractGoogleContacts(text);
       if (parsedImportContacts.length === 0) {
         impEl.summary.textContent = 'Tidak ada nomor telepon valid yang ditemukan di CSV ini.';
@@ -888,17 +894,43 @@
     impEl.confirmBtn.addEventListener('click', async () => {
       if (parsedImportContacts.length === 0) return;
       impEl.confirmBtn.disabled = true;
+      impEl.summary.textContent = 'Mengimpor kontak…';
       try {
         const res = await apiFetch('/api/contacts/import', {
           method: 'POST',
           body: JSON.stringify({ contacts: parsedImportContacts }),
         });
         const data = await res.json();
-        if (!res.ok) return alert(data.error || 'Gagal import kontak');
+        if (!res.ok) throw new Error(data.error || 'Kontak gagal diimpor. Coba lagi.');
         closeImportModal();
-        await loadConversations();
+        const notice = document.getElementById('importNotice');
+        notice.textContent = `${data.imported} kontak diproses.`;
+        notice.classList.remove('hidden');
+        refreshConversations();
+      } catch (error) {
+        if (error.message !== 'Unauthorized') impEl.summary.textContent = error instanceof TypeError
+          ? 'Koneksi terputus. Periksa hasil impor sebelum mencoba lagi.' : error.message;
       } finally {
         impEl.confirmBtn.disabled = false;
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const traps = [[el.authModal], [impEl.modal, closeImportModal], [el.newChatModal, closeNewChat]];
+      const [dialog, close] = traps.find(([modal]) => !modal.classList.contains('hidden')) || [];
+      if (!dialog) return;
+      if (event.key === 'Escape' && close) {
+        event.preventDefault();
+        close();
+      }
+      if (event.key !== 'Tab') return;
+      const targets = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')]
+        .filter(target => !target.hidden && target.getClientRects().length > 0);
+      const first = targets[0];
+      const last = targets.at(-1);
+      if (first && (!dialog.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last))) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
       }
     });
 
