@@ -33,6 +33,19 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_messages_wa_id_ts ON messages (wa_id, timestamp);
+
+  CREATE TABLE IF NOT EXISTS scheduled_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    wa_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    scheduled_at INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed', 'cancelled')),
+    error TEXT,
+    created_at INTEGER NOT NULL,
+    sent_at INTEGER
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_scheduled_pending ON scheduled_messages (status, scheduled_at);
 `);
 
 const stmtUpsertContact = db.prepare(`
@@ -74,6 +87,37 @@ const stmtGetMessages = db.prepare(`
 
 const stmtMarkRead = db.prepare(`
   UPDATE contacts SET unread_count = 0 WHERE wa_id = ?
+`);
+
+const stmtCreateSchedule = db.prepare(`
+  INSERT INTO scheduled_messages (wa_id, body, scheduled_at, status, created_at)
+  VALUES (@waId, @body, @scheduledAt, 'pending', @createdAt)
+`);
+
+const stmtListSchedules = db.prepare(`
+  SELECT id, wa_id, body, scheduled_at, status, error, created_at, sent_at
+  FROM scheduled_messages
+  ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, scheduled_at ASC, id DESC
+  LIMIT 100
+`);
+
+const stmtGetDueSchedules = db.prepare(`
+  SELECT id, wa_id, body, scheduled_at
+  FROM scheduled_messages
+  WHERE status = 'pending' AND scheduled_at <= ?
+  ORDER BY scheduled_at ASC
+`);
+
+const stmtMarkScheduleSent = db.prepare(`
+  UPDATE scheduled_messages SET status = 'sent', sent_at = @sentAt, error = NULL WHERE id = @id
+`);
+
+const stmtMarkScheduleFailed = db.prepare(`
+  UPDATE scheduled_messages SET status = 'failed', error = @error WHERE id = @id
+`);
+
+const stmtCancelSchedule = db.prepare(`
+  UPDATE scheduled_messages SET status = 'cancelled' WHERE id = ? AND status = 'pending'
 `);
 
 export function upsertContact({ waId, name = '', lastMessage = '', timestamp, incrementUnread = false }) {
@@ -125,4 +169,40 @@ export function getMessages(waId, limit = 200) {
 
 export function markAsRead(waId) {
   stmtMarkRead.run(waId);
+}
+
+export function createSchedule({ waId, body, scheduledAt }) {
+  const createdAt = Math.floor(Date.now() / 1000);
+  const res = stmtCreateSchedule.run({ waId, body, scheduledAt, createdAt });
+  return {
+    id: Number(res.lastInsertRowid),
+    wa_id: waId,
+    body,
+    scheduled_at: scheduledAt,
+    status: 'pending',
+    error: null,
+    created_at: createdAt,
+    sent_at: null,
+  };
+}
+
+export function listSchedules() {
+  return stmtListSchedules.all();
+}
+
+export function getDueSchedules(nowSec = Math.floor(Date.now() / 1000)) {
+  return stmtGetDueSchedules.all(nowSec);
+}
+
+export function markScheduleSent(id) {
+  stmtMarkScheduleSent.run({ id, sentAt: Math.floor(Date.now() / 1000) });
+}
+
+export function markScheduleFailed(id, error) {
+  stmtMarkScheduleFailed.run({ id, error: String(error || 'Unknown error') });
+}
+
+export function cancelSchedule(id) {
+  const res = stmtCancelSchedule.run(id);
+  return res.changes > 0;
 }

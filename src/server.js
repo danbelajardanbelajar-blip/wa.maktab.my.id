@@ -5,10 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { Kirim } from '@kirimdev/sdk';
 import { verifyWebhookSignature } from '@kirimdev/sdk/webhooks';
 import {
+  cancelSchedule,
+  createSchedule,
+  getDueSchedules,
   getMessages,
   insertMessage,
   listContacts,
+  listSchedules,
   markAsRead,
+  markScheduleFailed,
+  markScheduleSent,
   updateMessageStatus,
   upsertContact,
 } from './db.js';
@@ -236,6 +242,52 @@ app.get('/api/messages/:waId', requireAuth, (req, res) => {
   res.json({ messages: getMessages(waId) });
 });
 
+async function sendWhatsAppText(to, text) {
+  if (!kirim) {
+    throw new Error('KIRIM_API_KEY atau KIRIM_PHONE_NUMBER_ID belum dikonfigurasi di .env');
+  }
+  const phone = kirim.phoneNumbers(KIRIM_PHONE_NUMBER_ID);
+  const result = await phone.messages.send({
+    messaging_product: 'whatsapp',
+    to: `+${to}`,
+    type: 'text',
+    text: { body: text },
+  });
+
+  const waMessageId = result?.id || `local_${Date.now()}`;
+  const timestamp = Math.floor(Date.now() / 1000);
+
+  insertMessage({
+    waMessageId,
+    waId: to,
+    direction: 'out',
+    type: 'text',
+    body: text,
+    status: 'sent',
+    timestamp,
+    rawJson: result,
+  });
+
+  upsertContact({
+    waId: to,
+    lastMessage: text,
+    timestamp,
+    incrementUnread: false,
+  });
+
+  const payload = {
+    wa_id: to,
+    wa_message_id: waMessageId,
+    direction: 'out',
+    type: 'text',
+    body: text,
+    status: 'sent',
+    timestamp,
+  };
+  broadcast('message:new', payload);
+  return payload;
+}
+
 app.post('/api/messages/send', requireAuth, async (req, res) => {
   const to = normalizePhone(req.body?.to);
   const text = String(req.body?.text || '').trim();
@@ -250,46 +302,7 @@ app.post('/api/messages/send', requireAuth, async (req, res) => {
   }
 
   try {
-    const phone = kirim.phoneNumbers(KIRIM_PHONE_NUMBER_ID);
-    const result = await phone.messages.send({
-      messaging_product: 'whatsapp',
-      to: `+${to}`,
-      type: 'text',
-      text: { body: text },
-    });
-
-    const waMessageId = result?.id || `local_${Date.now()}`;
-    const timestamp = Math.floor(Date.now() / 1000);
-
-    insertMessage({
-      waMessageId,
-      waId: to,
-      direction: 'out',
-      type: 'text',
-      body: text,
-      status: 'sent',
-      timestamp,
-      rawJson: result,
-    });
-
-    upsertContact({
-      waId: to,
-      lastMessage: text,
-      timestamp,
-      incrementUnread: false,
-    });
-
-    const payload = {
-      wa_id: to,
-      wa_message_id: waMessageId,
-      direction: 'out',
-      type: 'text',
-      body: text,
-      status: 'sent',
-      timestamp,
-    };
-    broadcast('message:new', payload);
-
+    const payload = await sendWhatsAppText(to, text);
     return res.json({ ok: true, message: payload });
   } catch (err) {
     console.error('[Send Message] Error:', err);
@@ -298,6 +311,65 @@ app.post('/api/messages/send', requireAuth, async (req, res) => {
     });
   }
 });
+
+// --- Message Scheduler API ---
+app.get('/api/schedules', requireAuth, (_req, res) => {
+  res.json({ schedules: listSchedules() });
+});
+
+app.post('/api/schedules', requireAuth, (req, res) => {
+  const to = normalizePhone(req.body?.to);
+  const text = String(req.body?.text || '').trim();
+  const scheduledAt = Number(req.body?.scheduledAt);
+
+  if (!to || !text) {
+    return res.status(400).json({ error: 'Nomor tujuan dan pesan wajib diisi' });
+  }
+  if (!Number.isFinite(scheduledAt) || scheduledAt <= 0) {
+    return res.status(400).json({ error: 'Waktu jadwal tidak valid' });
+  }
+
+  const schedule = createSchedule({ waId: to, body: text, scheduledAt });
+  broadcast('schedule:updated', schedule);
+  return res.status(201).json({ ok: true, schedule });
+});
+
+app.delete('/api/schedules/:id', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID jadwal tidak valid' });
+  }
+  const cancelled = cancelSchedule(id);
+  if (!cancelled) {
+    return res.status(404).json({ error: 'Jadwal tidak ditemukan atau sudah diproses' });
+  }
+  broadcast('schedule:updated', { id, status: 'cancelled' });
+  return res.json({ ok: true });
+});
+
+let isProcessingSchedules = false;
+async function processScheduledMessages() {
+  if (isProcessingSchedules || !kirim) return;
+  isProcessingSchedules = true;
+  try {
+    const due = getDueSchedules();
+    for (const item of due) {
+      try {
+        await sendWhatsAppText(item.wa_id, item.body);
+        markScheduleSent(item.id);
+        broadcast('schedule:updated', { id: item.id, status: 'sent' });
+      } catch (err) {
+        console.error(`[Scheduler] Gagal kirim jadwal #${item.id}:`, err.message);
+        markScheduleFailed(item.id, err.message);
+        broadcast('schedule:updated', { id: item.id, status: 'failed', error: err.message });
+      }
+    }
+  } finally {
+    isProcessingSchedules = false;
+  }
+}
+
+setInterval(processScheduledMessages, 10000).unref();
 
 app.listen(PORT, () => {
   console.log(`Web WA (wa.maktab.my.id) berjalan di http://localhost:${PORT}`);
