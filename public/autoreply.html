@@ -6,7 +6,7 @@
   <title>Auto-Reply — WA Maktab</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-[#eae6df] h-screen w-screen overflow-hidden flex text-gray-800">
+<body class="bg-[#eae6df] h-[100dvh] w-screen overflow-hidden flex text-gray-800">
 
   <!-- Password Modal -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -55,29 +55,19 @@
   </nav>
 
   <!-- Main Workspace -->
-  <div class="flex-1 flex flex-col overflow-hidden">
-    <!-- Mobile Top Nav -->
-    <header class="md:hidden bg-[#111b21] text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
-      <span class="font-semibold text-sm">🤖 Auto-Reply</span>
-      <div class="flex items-center gap-1.5 text-xs">
-        <a href="/" class="px-2.5 py-1 rounded bg-white/10">Inbox</a>
-        <a href="/scheduler" class="px-2.5 py-1 rounded bg-white/10">Jadwal</a>
-        <a href="/autoreply" class="px-2.5 py-1 rounded bg-emerald-600">Auto-Reply</a>
-      </div>
-    </header>
-
+  <div class="flex-1 flex flex-col overflow-hidden min-h-0">
     <!-- Page Header -->
-    <div class="bg-[#f0f2f5] border-b border-gray-200 px-6 py-3.5 flex items-center justify-between shrink-0">
+    <div class="bg-[#f0f2f5] border-b border-gray-200 px-4 md:px-6 py-3 flex items-center justify-between shrink-0">
       <div>
         <h1 class="text-base font-semibold text-gray-900">Sistem Auto-Reply Modern</h1>
-        <p class="text-xs text-gray-500">Balas pesan masuk otomatis berdasarkan kata kunci, regex, prioritas, &amp; cooldown anti-spam</p>
+        <p class="text-xs text-gray-500">Balas pesan masuk otomatis berdasarkan kata kunci, regex, prioritas, &amp; cooldown</p>
       </div>
-      <span id="ruleCount" class="text-xs font-medium text-gray-600 bg-white px-3 py-1 rounded-full border border-gray-200">0 rule</span>
+      <span id="ruleCount" class="text-xs font-medium text-gray-600 bg-white px-3 py-1 rounded-full border border-gray-200 shrink-0">0 rule</span>
     </div>
 
     <!-- Content Grid -->
-    <main class="flex-1 overflow-y-auto p-4 md:p-6">
-      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <main class="flex-1 min-h-0 overflow-y-auto p-3 md:p-6 pb-20 md:pb-6">
+      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
 
         <!-- Left Column: Form + Simulator -->
         <div class="lg:col-span-5 space-y-5">
@@ -210,6 +200,26 @@
       </div>
     </main>
   </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#111b21] text-gray-300 border-t border-white/10 grid grid-cols-4 text-[11px]">
+    <a href="/" class="flex flex-col items-center justify-center py-2 hover:text-white">
+      <span class="text-base leading-none mb-0.5">💬</span>
+      <span>Inbox</span>
+    </a>
+    <a href="/scheduler" class="flex flex-col items-center justify-center py-2 hover:text-white">
+      <span class="text-base leading-none mb-0.5">🕒</span>
+      <span>Jadwal</span>
+    </a>
+    <a href="/autoreply" class="flex flex-col items-center justify-center py-2 text-emerald-400 font-semibold">
+      <span class="text-base leading-none mb-0.5">🤖</span>
+      <span>Auto-Reply</span>
+    </a>
+    <a href="/?import=1" class="flex flex-col items-center justify-center py-2 hover:text-white">
+      <span class="text-base leading-none mb-0.5">📥</span>
+      <span>Kontak</span>
+    </a>
+  </nav>
 
   <script>
     const state = {
@@ -361,7 +371,7 @@
           const isExpanded = state.expandedIds.has(r.id);
           const active = Boolean(r.is_active);
           return `
-            <div class="p-4 flex items-start justify-between gap-3 ${active ? '' : 'opacity-60 bg-gray-50'}">
+            <div class="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 ${active ? '' : 'opacity-60 bg-gray-50'}">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-semibold text-sm text-gray-900">${escapeHtml(r.name)}</span>
@@ -372,27 +382,27 @@
                   <span class="text-[11px] text-gray-500">🔥 ${r.hit_count || 0}x</span>
                 </div>
 
-                ${r.match_type !== 'fallback' ? `<div class="text-xs text-emerald-700 font-mono mt-1.5">Keyword: ${escapeHtml(r.keyword)}</div>` : ''}
+                ${r.match_type !== 'fallback' ? `<div class="text-xs text-emerald-700 font-mono mt-1.5 break-all">Keyword: ${escapeHtml(r.keyword)}</div>` : ''}
 
                 <p id="reply-body-${r.id}" class="text-xs text-gray-700 mt-1.5 whitespace-pre-wrap break-words ${isExpanded ? '' : 'line-clamp-2'}">${escapeHtml(r.reply_text)}</p>
 
                 <button type="button" data-view-id="${r.id}"
-                  class="view-rule-btn mt-1.5 text-[11px] font-medium text-emerald-700 hover:underline">
+                  class="view-rule-btn mt-1.5 text-xs font-medium text-emerald-700 hover:underline py-1">
                   ${isExpanded ? 'Tutup' : 'View'}
                 </button>
               </div>
 
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center gap-2 shrink-0 pt-1 sm:pt-0">
                 <button type="button" data-toggle-id="${r.id}"
-                  class="toggle-rule-btn text-xs px-2.5 py-1 rounded-lg border ${active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-300'}">
+                  class="toggle-rule-btn text-xs px-3 py-1.5 rounded-lg border ${active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-300'}">
                   ${active ? 'Aktif' : 'Nonaktif'}
                 </button>
                 <button type="button" data-edit-id="${r.id}"
-                  class="edit-rule-btn text-xs text-sky-700 hover:bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">
+                  class="edit-rule-btn text-xs text-sky-700 hover:bg-sky-50 px-3 py-1.5 rounded-lg border border-sky-200">
                   Edit
                 </button>
                 <button type="button" data-delete-id="${r.id}"
-                  class="delete-rule-btn text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg border border-red-200">
+                  class="delete-rule-btn text-xs text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200">
                   Hapus
                 </button>
               </div>
