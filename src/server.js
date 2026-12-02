@@ -491,7 +491,7 @@ setInterval(processScheduledMessages, 10000).unref();
 // --- Auto-Reply Engine & API ---
 const MAKTABAH_API_URL = (process.env.MAKTABAH_API_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const VALID_MATCH_TYPES = new Set(['exact', 'contains', 'starts_with', 'regex', 'fallback']);
-const VALID_ACTION_TYPES = new Set(['static', 'maktabah_ai', 'maktabah_search']);
+const VALID_ACTION_TYPES = new Set(['static', 'maktabah_ai', 'maktabah_search', 'maktabah_title', 'maktabah_pdf']);
 
 function matchAutoReplyRule(rules, text) {
   const normalized = String(text || '').trim().toLowerCase();
@@ -601,6 +601,81 @@ async function queryMaktabahSearch(query) {
   return lines.join('\n');
 }
 
+async function queryMaktabahTitles(query) {
+  const url = `${MAKTABAH_API_URL}/api/search_titles?q=${encodeURIComponent(query)}&limit=5`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || `Maktabah Title Search error (${res.status})`);
+  }
+  const items = Array.isArray(data?.data) ? data.data : [];
+  if (items.length === 0) return '';
+
+  const lines = [`📚 *Hasil Judul Kitab "${query}"* (${data.total || items.length} kitab):`];
+  items.forEach((b, idx) => {
+    const meta = [b.author_name, b.category_name].filter(Boolean).join(' • ');
+    const link = b.bkid ? `https://maktab.my.id/#/read/${b.bkid}` : '';
+    lines.push(
+      `\n*${idx + 1}. ${b.bk || 'Kitab'}*${meta ? `\n${meta}` : ''}${link ? `\n🔗 ${link}` : ''}`
+    );
+  });
+  return lines.join('\n');
+}
+
+async function queryMaktabahPdf(query) {
+  const [schRes, arcRes] = await Promise.allSettled([
+    fetch(`${MAKTABAH_API_URL}/api/search_scholarium?q=${encodeURIComponent(query)}`, {
+      signal: AbortSignal.timeout(15000),
+    }).then((r) => (r.ok ? r.json() : null)),
+    fetch(`${MAKTABAH_API_URL}/api/search_archive?q=${encodeURIComponent(query)}`, {
+      signal: AbortSignal.timeout(15000),
+    }).then((r) => (r.ok ? r.json() : null)),
+  ]);
+
+  const combined = [];
+  const schData = schRes.status === 'fulfilled' ? schRes.value : null;
+  const schItems = Array.isArray(schData?.results)
+    ? schData.results
+    : Array.isArray(schData)
+      ? schData
+      : [];
+  for (const s of schItems) {
+    if (s?.link) {
+      combined.push({
+        title: s.name || s.title || 'PDF Scholarium',
+        source: 'Scholarium',
+        meta: '',
+        link: s.link,
+      });
+    }
+  }
+
+  const arcData = arcRes.status === 'fulfilled' ? arcRes.value : null;
+  const arcDocs = Array.isArray(arcData?.response?.docs) ? arcData.response.docs : [];
+  for (const d of arcDocs) {
+    if (d?.identifier) {
+      const creator = Array.isArray(d.creator) ? d.creator.join(', ') : d.creator || '';
+      const year = d.date ? String(d.date).slice(0, 4) : '';
+      combined.push({
+        title: d.title || d.identifier,
+        source: 'Archive.org',
+        meta: [creator, year].filter(Boolean).join(' • '),
+        link: `https://archive.org/details/${d.identifier}`,
+      });
+    }
+  }
+
+  if (combined.length === 0) return '';
+  const totalFound = arcData?.response?.numFound || combined.length;
+  const lines = [`📄 *Hasil Pencarian PDF "${query}"* (${totalFound} temuan):`];
+  combined.slice(0, 5).forEach((p, idx) => {
+    lines.push(
+      `\n*${idx + 1}. ${p.title}* [${p.source}]${p.meta ? `\n${p.meta}` : ''}\n🔗 ${p.link}`
+    );
+  });
+  return lines.join('\n');
+}
+
 function renderReplyTemplate(template, { name, waId }) {
   return String(template || '')
     .replace(/\{name\}/gi, name || 'Kak')
@@ -624,6 +699,14 @@ async function resolveAutoReplyText(rule, { name, waId, body }) {
     const q = extractQueryForRule(rule, body);
     const searchText = await queryMaktabahSearch(q);
     resultText = searchText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan hasil untuk "${q}" di maktab.my.id.`, { name, waId });
+  } else if (action === 'maktabah_title') {
+    const q = extractQueryForRule(rule, body);
+    const titleText = await queryMaktabahTitles(q);
+    resultText = titleText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan judul kitab untuk "${q}" di maktab.my.id.`, { name, waId });
+  } else if (action === 'maktabah_pdf') {
+    const q = extractQueryForRule(rule, body);
+    const pdfText = await queryMaktabahPdf(q);
+    resultText = pdfText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan file PDF untuk "${q}".`, { name, waId });
   } else {
     resultText = renderReplyTemplate(rule.reply_text, { name, waId });
   }

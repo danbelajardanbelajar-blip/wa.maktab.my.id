@@ -128,7 +128,9 @@
                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                   <option value="static">💬 Balasan Teks Statis</option>
                   <option value="maktabah_ai">✨ Tanya AI Maktabah (maktab.my.id)</option>
-                  <option value="maktabah_search">🔍 Pencarian Kitab Maktabah (maktab.my.id)</option>
+                  <option value="maktabah_search">🔍 Pencarian Teks Kitab (maktab.my.id)</option>
+                  <option value="maktabah_title">📚 Pencarian Judul Kitab (maktab.my.id)</option>
+                  <option value="maktabah_pdf">📄 Pencarian PDF (maktab.my.id)</option>
                 </select>
                 <p id="actionHint" class="hidden text-[11px] text-emerald-700 mt-1"></p>
               </div>
@@ -290,7 +292,13 @@
         return '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-100 text-indigo-800">✨ AI Maktabah</span>';
       }
       if (actionType === 'maktabah_search') {
-        return '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-teal-100 text-teal-800">🔍 Cari Maktabah</span>';
+        return '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-teal-100 text-teal-800">🔍 Cari Teks</span>';
+      }
+      if (actionType === 'maktabah_title') {
+        return '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-100 text-amber-800">📚 Cari Kitab</span>';
+      }
+      if (actionType === 'maktabah_pdf') {
+        return '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-rose-100 text-rose-800">📄 Cari PDF</span>';
       }
       return '';
     }
@@ -307,7 +315,13 @@
         el.actionHint.textContent = 'Terhubung ke Tanya AI maktab.my.id (/api/ask). Isi balasan di bawah opsional sebagai fallback.';
         el.actionHint.classList.remove('hidden');
       } else if (action === 'maktabah_search') {
-        el.actionHint.textContent = 'Terhubung ke Pencarian Kitab maktab.my.id (/api/search). Isi balasan di bawah opsional jika tidak ada hasil.';
+        el.actionHint.textContent = 'Terhubung ke Pencarian Teks Kitab maktab.my.id (/api/search). Isi balasan di bawah opsional jika tidak ada hasil.';
+        el.actionHint.classList.remove('hidden');
+      } else if (action === 'maktabah_title') {
+        el.actionHint.textContent = 'Terhubung ke Pencarian Judul Kitab maktab.my.id (/api/search_titles). Isi balasan di bawah opsional jika tidak ada hasil.';
+        el.actionHint.classList.remove('hidden');
+      } else if (action === 'maktabah_pdf') {
+        el.actionHint.textContent = 'Terhubung ke Pencarian PDF maktab.my.id (/api/search_archive & Scholarium). Isi balasan di bawah opsional jika tidak ada hasil.';
         el.actionHint.classList.remove('hidden');
       } else {
         el.actionHint.classList.add('hidden');
