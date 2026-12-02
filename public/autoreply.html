@@ -122,6 +122,17 @@
                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
 
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Sumber / Aksi Balasan</label>
+                <select id="ruleActionType"
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="static">💬 Balasan Teks Statis</option>
+                  <option value="maktabah_ai">✨ Tanya AI Maktabah (maktab.my.id)</option>
+                  <option value="maktabah_search">🔍 Pencarian Kitab Maktabah (maktab.my.id)</option>
+                </select>
+                <p id="actionHint" class="hidden text-[11px] text-emerald-700 mt-1"></p>
+              </div>
+
               <div class="grid grid-cols-2 gap-3 items-end">
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Cooldown (menit / nomor)</label>
@@ -144,6 +155,17 @@
                 </div>
                 <textarea id="ruleReplyText" rows="4" placeholder="Wa'alaikumussalam {name}, ada yang bisa kami bantu?" required
                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <button type="button" id="presetAiBtn"
+                  class="text-[11px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg">
+                  ✨ Preset: /ai &rarr; Tanya AI
+                </button>
+                <button type="button" id="presetSearchBtn"
+                  class="text-[11px] bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-2.5 py-1 rounded-lg">
+                  🔍 Preset: /cari &rarr; Cari Kitab
+                </button>
               </div>
 
               <button type="submit" id="saveRuleBtn"
@@ -208,6 +230,8 @@
       ruleId: document.getElementById('ruleId'),
       ruleName: document.getElementById('ruleName'),
       ruleMatchType: document.getElementById('ruleMatchType'),
+      ruleActionType: document.getElementById('ruleActionType'),
+      actionHint: document.getElementById('actionHint'),
       keywordWrap: document.getElementById('keywordWrap'),
       ruleKeyword: document.getElementById('ruleKeyword'),
       rulePriority: document.getElementById('rulePriority'),
@@ -215,6 +239,8 @@
       ruleActive: document.getElementById('ruleActive'),
       ruleReplyText: document.getElementById('ruleReplyText'),
       saveRuleBtn: document.getElementById('saveRuleBtn'),
+      presetAiBtn: document.getElementById('presetAiBtn'),
+      presetSearchBtn: document.getElementById('presetSearchBtn'),
       ruleList: document.getElementById('ruleList'),
       simInput: document.getElementById('simInput'),
       simBtn: document.getElementById('simBtn'),
@@ -259,16 +285,40 @@
       return `<span class="px-2 py-0.5 text-[11px] font-medium rounded-full ${cls}">${labels[type] || type}</span>`;
     }
 
+    function actionBadge(actionType) {
+      if (actionType === 'maktabah_ai') {
+        return '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-100 text-indigo-800">✨ AI Maktabah</span>';
+      }
+      if (actionType === 'maktabah_search') {
+        return '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-teal-100 text-teal-800">🔍 Cari Maktabah</span>';
+      }
+      return '';
+    }
+
     function syncKeywordVisibility() {
       const isFallback = el.ruleMatchType.value === 'fallback';
       el.keywordWrap.classList.toggle('hidden', isFallback);
       el.ruleKeyword.required = !isFallback;
+
+      const action = el.ruleActionType.value;
+      const isStatic = action === 'static';
+      el.ruleReplyText.required = isStatic;
+      if (action === 'maktabah_ai') {
+        el.actionHint.textContent = 'Terhubung ke Tanya AI maktab.my.id (/api/ask). Isi balasan di bawah opsional sebagai fallback.';
+        el.actionHint.classList.remove('hidden');
+      } else if (action === 'maktabah_search') {
+        el.actionHint.textContent = 'Terhubung ke Pencarian Kitab maktab.my.id (/api/search). Isi balasan di bawah opsional jika tidak ada hasil.';
+        el.actionHint.classList.remove('hidden');
+      } else {
+        el.actionHint.classList.add('hidden');
+      }
     }
 
     function resetForm() {
       el.ruleId.value = '';
       el.ruleName.value = '';
       el.ruleMatchType.value = 'contains';
+      el.ruleActionType.value = 'static';
       el.ruleKeyword.value = '';
       el.rulePriority.value = '10';
       el.ruleCooldown.value = '5';
@@ -302,6 +352,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-semibold text-sm text-gray-900">${escapeHtml(r.name)}</span>
                   ${matchBadge(r.match_type)}
+                  ${actionBadge(r.action_type)}
                   <span class="text-[11px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">Prio ${r.priority}</span>
                   ${r.cooldown_minutes > 0 ? `<span class="text-[11px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">⏳ ${r.cooldown_minutes}m</span>` : ''}
                   <span class="text-[11px] text-gray-500">🔥 ${r.hit_count || 0}x</span>
@@ -368,6 +419,7 @@
           el.ruleId.value = r.id;
           el.ruleName.value = r.name;
           el.ruleMatchType.value = r.match_type;
+          el.ruleActionType.value = r.action_type || 'static';
           el.ruleKeyword.value = r.keyword;
           el.rulePriority.value = r.priority;
           el.ruleCooldown.value = r.cooldown_minutes;
@@ -415,7 +467,32 @@
     }
 
     el.ruleMatchType.addEventListener('change', syncKeywordVisibility);
+    el.ruleActionType.addEventListener('change', syncKeywordVisibility);
     el.resetFormBtn.addEventListener('click', resetForm);
+
+    el.presetAiBtn.addEventListener('click', () => {
+      resetForm();
+      el.ruleName.value = 'Tanya AI Maktabah';
+      el.ruleMatchType.value = 'starts_with';
+      el.ruleActionType.value = 'maktabah_ai';
+      el.ruleKeyword.value = '/ai, tanya';
+      el.rulePriority.value = '5';
+      el.ruleCooldown.value = '1';
+      el.ruleReplyText.value = 'Maaf, Tanya AI Maktabah belum menemukan jawaban untuk pertanyaan tersebut.';
+      syncKeywordVisibility();
+    });
+
+    el.presetSearchBtn.addEventListener('click', () => {
+      resetForm();
+      el.ruleName.value = 'Cari Kitab Maktabah';
+      el.ruleMatchType.value = 'starts_with';
+      el.ruleActionType.value = 'maktabah_search';
+      el.ruleKeyword.value = '/cari, cari';
+      el.rulePriority.value = '6';
+      el.ruleCooldown.value = '0';
+      el.ruleReplyText.value = 'Tidak ditemukan hasil di maktab.my.id untuk kata kunci tersebut.';
+      syncKeywordVisibility();
+    });
 
     document.querySelectorAll('.insert-var').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -433,6 +510,7 @@
         const payload = {
           name: el.ruleName.value,
           matchType: el.ruleMatchType.value,
+          actionType: el.ruleActionType.value,
           keyword: el.ruleKeyword.value,
           replyText: el.ruleReplyText.value,
           priority: Number(el.rulePriority.value),
@@ -455,20 +533,30 @@
     el.simBtn.addEventListener('click', async () => {
       const text = el.simInput.value.trim();
       if (!text) return;
-      const res = await apiFetch('/api/autoreplies/test', {
-        method: 'POST',
-        body: JSON.stringify({ text }),
-      });
-      const data = await res.json();
+      el.simBtn.disabled = true;
       el.simResult.classList.remove('hidden');
-      if (!data.matched) {
-        el.simResult.innerHTML = '<span class="text-gray-500">Tidak ada rule aktif yang cocok dengan pesan ini.</span>';
-        return;
+      el.simResult.innerHTML = '<span class="text-gray-500">Memproses simulasi...</span>';
+      try {
+        const res = await apiFetch('/api/autoreplies/test', {
+          method: 'POST',
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          el.simResult.innerHTML = `<span class="text-red-600">${escapeHtml(data.error || 'Gagal menjalankan simulasi')}</span>`;
+          return;
+        }
+        if (!data.matched) {
+          el.simResult.innerHTML = '<span class="text-gray-500">Tidak ada rule aktif yang cocok dengan pesan ini.</span>';
+          return;
+        }
+        el.simResult.innerHTML = `
+          <div class="font-semibold text-emerald-700">Cocok dengan rule: ${escapeHtml(data.matched.name)} (${escapeHtml(data.matched.match_type)} &bull; ${escapeHtml(data.matched.action_type || 'static')})</div>
+          <div class="text-gray-700 whitespace-pre-wrap mt-1">${escapeHtml(data.previewReply)}</div>
+        `;
+      } finally {
+        el.simBtn.disabled = false;
       }
-      el.simResult.innerHTML = `
-        <div class="font-semibold text-emerald-700">Cocok dengan rule: ${escapeHtml(data.matched.name)} (${escapeHtml(data.matched.match_type)})</div>
-        <div class="text-gray-700 whitespace-pre-wrap mt-1">${escapeHtml(data.previewReply)}</div>
-      `;
     });
 
     el.authSubmitBtn.addEventListener('click', async () => {

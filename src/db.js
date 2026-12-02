@@ -53,7 +53,8 @@ db.exec(`
     name TEXT NOT NULL,
     match_type TEXT NOT NULL DEFAULT 'contains' CHECK (match_type IN ('exact', 'contains', 'starts_with', 'regex', 'fallback')),
     keyword TEXT NOT NULL DEFAULT '',
-    reply_text TEXT NOT NULL,
+    action_type TEXT NOT NULL DEFAULT 'static',
+    reply_text TEXT NOT NULL DEFAULT '',
     priority INTEGER NOT NULL DEFAULT 10,
     cooldown_minutes INTEGER NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
@@ -72,6 +73,11 @@ db.exec(`
 const schedCols = db.prepare('PRAGMA table_info(scheduled_messages)').all();
 if (!schedCols.some((c) => c.name === 'repeat_type')) {
   db.exec(`ALTER TABLE scheduled_messages ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'none'`);
+}
+
+const arCols = db.prepare('PRAGMA table_info(auto_replies)').all();
+if (!arCols.some((c) => c.name === 'action_type')) {
+  db.exec(`ALTER TABLE auto_replies ADD COLUMN action_type TEXT NOT NULL DEFAULT 'static'`);
 }
 
 const stmtUpsertContact = db.prepare(`
@@ -165,27 +171,27 @@ const stmtDeleteSchedule = db.prepare(`
 `);
 
 const stmtListAutoReplies = db.prepare(`
-  SELECT id, name, match_type, keyword, reply_text, priority, cooldown_minutes, is_active, hit_count, created_at
+  SELECT id, name, match_type, keyword, action_type, reply_text, priority, cooldown_minutes, is_active, hit_count, created_at
   FROM auto_replies
   ORDER BY CASE WHEN match_type = 'fallback' THEN 1 ELSE 0 END, priority ASC, id ASC
 `);
 
 const stmtListActiveAutoReplies = db.prepare(`
-  SELECT id, name, match_type, keyword, reply_text, priority, cooldown_minutes
+  SELECT id, name, match_type, keyword, action_type, reply_text, priority, cooldown_minutes
   FROM auto_replies
   WHERE is_active = 1
   ORDER BY CASE WHEN match_type = 'fallback' THEN 1 ELSE 0 END, priority ASC, id ASC
 `);
 
 const stmtCreateAutoReply = db.prepare(`
-  INSERT INTO auto_replies (name, match_type, keyword, reply_text, priority, cooldown_minutes, is_active, created_at)
-  VALUES (@name, @matchType, @keyword, @replyText, @priority, @cooldownMinutes, @isActive, @createdAt)
+  INSERT INTO auto_replies (name, match_type, keyword, action_type, reply_text, priority, cooldown_minutes, is_active, created_at)
+  VALUES (@name, @matchType, @keyword, @actionType, @replyText, @priority, @cooldownMinutes, @isActive, @createdAt)
 `);
 
 const stmtUpdateAutoReply = db.prepare(`
   UPDATE auto_replies
-  SET name = @name, match_type = @matchType, keyword = @keyword, reply_text = @replyText,
-      priority = @priority, cooldown_minutes = @cooldownMinutes, is_active = @isActive
+  SET name = @name, match_type = @matchType, keyword = @keyword, action_type = @actionType,
+      reply_text = @replyText, priority = @priority, cooldown_minutes = @cooldownMinutes, is_active = @isActive
   WHERE id = @id
 `);
 
@@ -360,7 +366,8 @@ export function createAutoReply({
   name,
   matchType = 'contains',
   keyword = '',
-  replyText,
+  actionType = 'static',
+  replyText = '',
   priority = 10,
   cooldownMinutes = 0,
   isActive = true,
@@ -370,6 +377,7 @@ export function createAutoReply({
     name,
     matchType,
     keyword,
+    actionType,
     replyText,
     priority: Number(priority) || 10,
     cooldownMinutes: Math.max(0, Number(cooldownMinutes) || 0),
@@ -381,6 +389,7 @@ export function createAutoReply({
     name,
     match_type: matchType,
     keyword,
+    action_type: actionType,
     reply_text: replyText,
     priority: Number(priority) || 10,
     cooldown_minutes: Math.max(0, Number(cooldownMinutes) || 0),
@@ -392,13 +401,14 @@ export function createAutoReply({
 
 export function updateAutoReply(
   id,
-  { name, matchType = 'contains', keyword = '', replyText, priority = 10, cooldownMinutes = 0, isActive = true }
+  { name, matchType = 'contains', keyword = '', actionType = 'static', replyText = '', priority = 10, cooldownMinutes = 0, isActive = true }
 ) {
   const res = stmtUpdateAutoReply.run({
     id,
     name,
     matchType,
     keyword,
+    actionType,
     replyText,
     priority: Number(priority) || 10,
     cooldownMinutes: Math.max(0, Number(cooldownMinutes) || 0),

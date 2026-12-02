@@ -489,7 +489,9 @@ async function processScheduledMessages() {
 setInterval(processScheduledMessages, 10000).unref();
 
 // --- Auto-Reply Engine & API ---
+const MAKTABAH_API_URL = (process.env.MAKTABAH_API_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const VALID_MATCH_TYPES = new Set(['exact', 'contains', 'starts_with', 'regex', 'fallback']);
+const VALID_ACTION_TYPES = new Set(['static', 'maktabah_ai', 'maktabah_search']);
 
 function matchAutoReplyRule(rules, text) {
   const normalized = String(text || '').trim().toLowerCase();
@@ -526,10 +528,92 @@ function matchAutoReplyRule(rules, text) {
   return null;
 }
 
+function extractQueryForRule(rule, text) {
+  const raw = String(text || '').trim();
+  if (rule.match_type === 'starts_with') {
+    const lower = raw.toLowerCase();
+    const keywords = String(rule.keyword || '')
+      .split(',')
+      .map((k) => k.trim().toLowerCase())
+      .filter(Boolean);
+    for (const kw of keywords) {
+      if (lower.startsWith(kw)) {
+        const stripped = raw.slice(kw.length).replace(/^[\s:,-]+/, '').trim();
+        return stripped || raw;
+      }
+    }
+  }
+  return raw;
+}
+
+async function queryMaktabahAI(query) {
+  const res = await fetch(`${MAKTABAH_API_URL}/api/ask`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ q: query }),
+    signal: AbortSignal.timeout(45000),
+  });
+  const data = await res.json();
+  if (!res.ok || data?.status === 'error') {
+    throw new Error(data?.message || `Maktabah AI error (${res.status})`);
+  }
+  let out = String(data?.answer || '').trim();
+  const refs = Array.isArray(data?.references) ? data.references.slice(0, 5) : [];
+  if (refs.length > 0) {
+    out += '\n\n📚 *Sumber Kitab (maktab.my.id):*';
+    refs.forEach((r, idx) => {
+      const title = r.title || `Kitab #${r.bkid || ''}`;
+      const loc = [r.juz ? `Juz ${r.juz}` : '', r.page ? `Hal. ${r.page}` : ''].filter(Boolean).join(', ');
+      out += `\n${idx + 1}. ${title}${loc ? ` (${loc})` : ''}`;
+    });
+  }
+  return out;
+}
+
+async function queryMaktabahSearch(query) {
+  const url = `${MAKTABAH_API_URL}/api/search?q=${encodeURIComponent(query)}&limit=5`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || `Maktabah Search error (${res.status})`);
+  }
+  const results = Array.isArray(data?.results) ? data.results : [];
+  if (results.length === 0) return '';
+
+  const lines = [`🔍 *Hasil Pencarian "${query}"* (${data.total || results.length} temuan):`];
+  results.forEach((r, idx) => {
+    const snippet = String(r.snippet || '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 140);
+    lines.push(
+      `\n*${idx + 1}. ${r.book_name || 'Kitab'}* (Juz ${r.part || 1}, Hal. ${r.page || r.page_id})\n${snippet}...`
+    );
+  });
+  lines.push(`\nSelengkapnya: https://maktab.my.id/?q=${encodeURIComponent(query)}`);
+  return lines.join('\n');
+}
+
 function renderReplyTemplate(template, { name, waId }) {
   return String(template || '')
     .replace(/\{name\}/gi, name || 'Kak')
     .replace(/\{phone\}/gi, `+${waId}`);
+}
+
+async function resolveAutoReplyText(rule, { name, waId, body }) {
+  const action = rule.action_type || 'static';
+  if (action === 'maktabah_ai') {
+    const q = extractQueryForRule(rule, body);
+    const aiText = await queryMaktabahAI(q);
+    return aiText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+  }
+  if (action === 'maktabah_search') {
+    const q = extractQueryForRule(rule, body);
+    const searchText = await queryMaktabahSearch(q);
+    return searchText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan hasil untuk "${q}" di maktab.my.id.`, { name, waId });
+  }
+  return renderReplyTemplate(rule.reply_text, { name, waId });
 }
 
 async function tryAutoReply({ waId, name, body }) {
@@ -540,7 +624,8 @@ async function tryAutoReply({ waId, name, body }) {
     if (!matched) return;
     if (!canTriggerAutoReply(matched.id, waId, matched.cooldown_minutes)) return;
 
-    const replyText = renderReplyTemplate(matched.reply_text, { name, waId });
+    const replyText = await resolveAutoReplyText(matched, { name, waId, body });
+    if (!replyText) return;
     await sendWhatsAppText(waId, replyText);
     recordAutoReplyHit(matched.id, waId);
     broadcast('autoreply:updated', { id: matched.id });
@@ -552,14 +637,17 @@ async function tryAutoReply({ waId, name, body }) {
 function parseAutoReplyInput(body) {
   const name = String(body?.name || '').trim();
   const matchType = String(body?.matchType || 'contains');
+  const actionType = String(body?.actionType || 'static');
   const keyword = String(body?.keyword || '').trim();
   const replyText = String(body?.replyText || '').trim();
   const priority = Number(body?.priority ?? 10);
   const cooldownMinutes = Number(body?.cooldownMinutes ?? 0);
   const isActive = body?.isActive !== false;
 
-  if (!name || !replyText) return { error: 'Nama rule dan isi balasan wajib diisi' };
+  if (!name) return { error: 'Nama rule wajib diisi' };
   if (!VALID_MATCH_TYPES.has(matchType)) return { error: 'Tipe pencocokan tidak valid' };
+  if (!VALID_ACTION_TYPES.has(actionType)) return { error: 'Tipe aksi balasan tidak valid' };
+  if (actionType === 'static' && !replyText) return { error: 'Isi balasan wajib diisi untuk balasan teks statis' };
   if (matchType !== 'fallback' && !keyword) {
     return { error: 'Kata kunci wajib diisi (kecuali tipe Fallback)' };
   }
@@ -570,7 +658,7 @@ function parseAutoReplyInput(body) {
       return { error: 'Pola Regex tidak valid' };
     }
   }
-  return { name, matchType, keyword, replyText, priority, cooldownMinutes, isActive };
+  return { name, matchType, actionType, keyword, replyText, priority, cooldownMinutes, isActive };
 }
 
 app.get('/api/autoreplies', requireAuth, (_req, res) => {
@@ -614,17 +702,19 @@ app.delete('/api/autoreplies/:id', requireAuth, (req, res) => {
   return res.json({ ok: true });
 });
 
-app.post('/api/autoreplies/test', requireAuth, (req, res) => {
+app.post('/api/autoreplies/test', requireAuth, async (req, res) => {
   const text = String(req.body?.text || '').trim();
   const name = String(req.body?.name || 'Budi').trim();
   if (!text) return res.status(400).json({ error: 'Pesan simulasi wajib diisi' });
   const rules = listActiveAutoReplies();
   const matched = matchAutoReplyRule(rules, text);
   if (!matched) return res.json({ matched: null, previewReply: null });
-  return res.json({
-    matched,
-    previewReply: renderReplyTemplate(matched.reply_text, { name, waId: '6281234567890' }),
-  });
+  try {
+    const previewReply = await resolveAutoReplyText(matched, { name, waId: '6281234567890', body: text });
+    return res.json({ matched, previewReply });
+  } catch (err) {
+    return res.status(502).json({ error: err.message });
+  }
 });
 
 app.listen(PORT, () => {
