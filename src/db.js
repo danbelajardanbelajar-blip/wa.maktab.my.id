@@ -138,13 +138,15 @@ const stmtSearchContacts = db.prepare(`
 const stmtGetMessages = db.prepare(`
   SELECT id, wa_message_id, wa_id, direction, type, body, status, timestamp
   FROM messages
-  WHERE wa_id = ?
-  ORDER BY timestamp ASC, id ASC
-  LIMIT ?
+  WHERE wa_id = @waId AND (@beforeId IS NULL OR (timestamp, id) < (@beforeTimestamp, @beforeId))
+  ORDER BY timestamp DESC, id DESC
+  LIMIT @limit
 `);
 
 const stmtMarkRead = db.prepare(`
-  UPDATE contacts SET unread_count = 0 WHERE wa_id = ?
+  UPDATE contacts SET unread_count = min(unread_count, (
+    SELECT count(*) FROM messages WHERE wa_id = @waId AND direction = 'in' AND id > @throughId
+  )) WHERE wa_id = @waId
 `);
 
 const stmtCreateSchedule = db.prepare(`
@@ -293,7 +295,7 @@ export function insertMessage({
     timestamp,
     rawJson: rawJson ? JSON.stringify(rawJson) : null,
   });
-  return result.changes > 0;
+  return result.changes > 0 ? Number(result.lastInsertRowid) : null;
 }
 
 export function updateMessageStatus(waMessageId, status) {
@@ -314,12 +316,18 @@ export function searchContacts(query, phone) {
   return stmtSearchContacts.all({ query: contactSearchKey(query), phone });
 }
 
-export function getMessages(waId, limit = 200) {
-  return stmtGetMessages.all(waId, limit);
+export function getMessages(waId, before) {
+  const limit = 50;
+  const rows = stmtGetMessages.all({ waId, beforeId: before?.id ?? null, beforeTimestamp: before?.timestamp ?? null, limit: limit + 1 });
+  const oldest = rows[limit - 1];
+  return {
+    messages: rows.slice(0, limit).reverse(),
+    nextCursor: rows.length > limit ? `${oldest.timestamp}:${oldest.id}` : null,
+  };
 }
 
-export function markAsRead(waId) {
-  stmtMarkRead.run(waId);
+export function markAsRead(waId, throughId) {
+  stmtMarkRead.run({ waId, throughId });
 }
 
 export function createSchedule({ waId, body, scheduledAt, repeatType = 'none' }) {

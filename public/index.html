@@ -13,14 +13,15 @@
     }
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 3px; }
+    :where(button, a, input, textarea):focus-visible { outline: 2px solid #047857; outline-offset: 2px; }
   </style>
 </head>
 <body class="bg-[#eae6df] h-[100dvh] w-screen overflow-hidden flex flex-col text-gray-800">
 
   <!-- Password Modal (jika APP_PASSWORD aktif) -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+  <div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
-      <h2 class="text-lg font-semibold mb-2">Masuk ke WA Maktab</h2>
+      <h2 id="authTitle" class="text-lg font-semibold mb-2">Masuk ke WA Maktab</h2>
       <p class="text-sm text-gray-500 mb-4">Masukkan password dashboard untuk mengakses inbox.</p>
       <label for="authPasswordInput" class="sr-only">Password dashboard</label>
       <input id="authPasswordInput" type="password" autocomplete="current-password" placeholder="Password dashboard"
@@ -34,9 +35,9 @@
   </div>
 
   <!-- New Chat Modal -->
-  <div id="newChatModal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+  <div id="newChatModal" role="dialog" aria-modal="true" aria-labelledby="newChatTitle" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
-      <h2 class="text-lg font-semibold mb-1">Mulai Chat Baru</h2>
+      <h2 id="newChatTitle" class="text-lg font-semibold mb-1">Mulai Chat Baru</h2>
       <label for="newChatPhone" class="block text-sm text-gray-600 mb-2">Nama atau nomor WhatsApp</label>
       <input id="newChatPhone" type="text" autocomplete="off" placeholder="Cari nama atau ketik nomor"
         class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -50,19 +51,19 @@
   </div>
 
   <!-- Import Google Contacts Modal -->
-  <div id="importModal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+  <div id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl shadow-xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between">
         <div>
-          <h2 class="text-base font-semibold">Import Kontak (Google Contacts CSV)</h2>
+          <h2 id="importTitle" class="text-base font-semibold">Impor kontak dari CSV</h2>
           <p class="text-xs text-gray-500">contacts.google.com &rarr; Export &rarr; Google CSV / Outlook CSV</p>
         </div>
-        <button id="closeImportBtn" class="text-gray-500 hover:text-gray-800 text-xl leading-none px-2">&times;</button>
+        <button id="closeImportBtn" aria-label="Tutup impor kontak" class="text-gray-500 hover:text-gray-800 text-xl leading-none px-2">&times;</button>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4">
         <div class="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center bg-gray-50">
-          <input id="csvFileInput" type="file" accept=".csv,text/csv" class="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer" />
+          <input id="csvFileInput" aria-label="Pilih file CSV kontak" type="file" accept=".csv,text/csv" class="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer" />
           <p id="importSummary" class="text-xs text-gray-500 mt-2">Pilih file .csv hasil export Google Contacts</p>
         </div>
 
@@ -133,14 +134,18 @@
 
       <!-- Search -->
       <div class="p-2.5 border-b border-gray-100 bg-white shrink-0">
+        <label for="searchInput" class="sr-only">Cari percakapan</label>
         <input id="searchInput" type="text" placeholder="Cari percakapan..."
           class="w-full bg-[#f0f2f5] text-base md:text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
       </div>
+      <p id="connectionStatus" role="status" class="px-3 py-1 text-xs text-gray-700">Memeriksa koneksi live…</p>
+      <div id="inboxStatus" class="p-4 text-sm text-gray-700 flex items-center gap-2">
+        <p id="inboxStatusText" role="status">Memuat percakapan…</p>
+        <button id="retryInboxBtn" hidden class="rounded border px-2 py-1">Coba lagi</button>
+      </div>
 
       <!-- Contact List -->
-      <div id="contactList" class="flex-1 min-h-0 overflow-y-auto divide-y divide-gray-100 pb-16 md:pb-0">
-        <div class="p-6 text-center text-sm text-gray-400">Belum ada percakapan</div>
-      </div>
+      <div id="contactList" class="flex-1 min-h-0 overflow-y-auto divide-y divide-gray-100 pb-16 md:pb-0"></div>
     </aside>
 
     <!-- Right Panel: Chat Area -->
@@ -174,10 +179,22 @@
         </div>
 
         <!-- Messages Container -->
+        <div class="flex items-center justify-center gap-2 p-2 text-sm text-gray-700">
+          <p id="historyStatus" role="status"></p>
+          <button id="retryHistoryBtn" hidden class="rounded border px-2 py-1">Coba lagi</button>
+          <button id="olderMessagesBtn" hidden class="rounded border px-2 py-1">Muat pesan sebelumnya</button>
+        </div>
         <div id="messagesContainer" class="flex-1 min-h-0 overflow-y-auto p-3 md:p-4 space-y-2"></div>
+        <button id="jumpLatestBtn" hidden class="self-center rounded bg-white px-3 py-1 text-sm shadow">Pesan baru ↓</button>
+        <div class="flex items-center gap-2 px-3 text-xs text-gray-700 bg-[#f0f2f5]">
+          <p id="sendStatus" role="status"></p>
+          <button id="retrySendBtn" hidden class="px-2 py-1 underline">Coba kirim lagi</button>
+          <button id="dismissSendErrorBtn" hidden class="px-2 py-1 underline">Abaikan</button>
+        </div>
 
         <!-- Composer -->
         <form id="sendForm" class="p-2.5 md:p-3 bg-[#f0f2f5] border-t border-gray-200 flex items-end gap-2 shrink-0">
+          <label for="messageInput" class="sr-only">Pesan WhatsApp</label>
           <textarea id="messageInput" rows="1" placeholder="Ketik pesan..."
             class="flex-1 bg-white rounded-xl px-3.5 py-2.5 text-base md:text-sm resize-none max-h-32 focus:outline-none focus:ring-1 focus:ring-emerald-500"></textarea>
           <button type="submit" id="sendBtn"
@@ -205,7 +222,7 @@
     </a>
     <button type="button" id="mobileImportBtn" class="flex flex-col items-center justify-center py-2 hover:text-white">
       <span class="text-base leading-none mb-0.5">📥</span>
-      <span>Kontak</span>
+      <span>Impor</span>
     </button>
   </nav>
 
@@ -217,6 +234,13 @@
       selectedWaId: null,
       selectionRequest: 0,
       messages: [],
+      drafts: new Map(),
+      pendingSends: new Set(),
+      failedSends: new Map(),
+      nextCursor: null,
+      historyRequest: 0,
+      olderLoading: false,
+      inboxLoaded: false,
       eventSource: null,
     };
 
@@ -257,6 +281,11 @@
       },
     });
 
+    for (const id of ['connectionStatus', 'inboxStatus', 'inboxStatusText', 'retryInboxBtn', 'historyStatus',
+      'retryHistoryBtn', 'olderMessagesBtn', 'jumpLatestBtn', 'sendStatus', 'retrySendBtn', 'dismissSendErrorBtn']) {
+      el[id] = document.getElementById(id);
+    }
+
     document.getElementById('logoutBtn').addEventListener('click', () => logout().catch(error => {
       if (error.message !== 'Unauthorized') alert(error.message);
     }));
@@ -284,14 +313,15 @@
 
     function renderConversations() {
       const q = el.searchInput.value.trim().toLowerCase();
+      const phoneQuery = /^[+\d\s().-]+$/.test(q) ? normalizeWaPhone(q) : '';
       const filtered = state.conversations.filter((c) => {
         const name = (c.name || '').toLowerCase();
         const phone = (c.wa_id || '').toLowerCase();
-        return name.includes(q) || phone.includes(q);
+        return name.includes(q) || (phoneQuery && phone.includes(phoneQuery));
       });
 
       if (filtered.length === 0) {
-        el.contactList.innerHTML = '<div class="p-6 text-center text-sm text-gray-400">Tidak ada percakapan</div>';
+        el.contactList.innerHTML = state.inboxLoaded && q ? '<div class="p-6 text-center text-sm text-gray-700">Tidak ada hasil untuk pencarian ini.</div>' : '';
         return;
       }
 
@@ -326,7 +356,8 @@
       });
     }
 
-    function renderMessages() {
+    function renderMessages({ latest = false, preserve = false } = {}) {
+      const { scrollTop, scrollHeight } = el.messagesContainer;
       el.messagesContainer.innerHTML = state.messages
         .map((m) => {
           const isOut = m.direction === 'out';
@@ -345,114 +376,246 @@
           `;
         })
         .join('');
-      el.messagesContainer.scrollTop = el.messagesContainer.scrollHeight;
+      el.messagesContainer.scrollTop = latest ? el.messagesContainer.scrollHeight : preserve
+        ? scrollTop + el.messagesContainer.scrollHeight - scrollHeight : scrollTop;
+      if (latest) el.jumpLatestBtn.hidden = true;
     }
 
     async function loadConversations() {
       const requestId = ++state.conversationsRequest;
-      const res = await apiFetch('/api/conversations');
-      if (!res.ok) throw new Error('Gagal memuat percakapan');
-      const data = await res.json();
-      if (requestId !== state.conversationsRequest) return;
-      state.conversations = data.conversations || [];
-      renderConversations();
+      try {
+        const res = await apiFetch('/api/conversations');
+        if (!res.ok) throw new Error('Gagal memuat percakapan.');
+        const data = await res.json();
+        if (requestId !== state.conversationsRequest) return;
+        state.conversations = data.conversations || [];
+        state.inboxLoaded = true;
+        el.inboxStatus.classList.toggle('hidden', state.conversations.length > 0);
+        el.inboxStatusText.textContent = 'Belum ada percakapan. Gunakan Chat Baru untuk memulai.';
+        el.retryInboxBtn.hidden = true;
+        renderConversations();
+      } catch (error) {
+        if (requestId === state.conversationsRequest && error.message !== 'Unauthorized') {
+          el.inboxStatus.classList.remove('hidden');
+          el.inboxStatusText.textContent = state.inboxLoaded ? 'Percakapan gagal diperbarui. Menampilkan data terakhir.' : 'Inbox gagal dimuat.';
+          el.retryInboxBtn.hidden = false;
+        }
+        throw error;
+      }
+    }
+
+    function atLatest() {
+      const list = el.messagesContainer;
+      return list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    }
+
+    function messageKey(message) {
+      return message.wa_message_id || message.id;
+    }
+
+    function mergeMessages(existing, incoming) {
+      const messages = new Map(existing.map(message => [messageKey(message), message]));
+      for (const message of incoming) messages.set(messageKey(message), message);
+      return [...messages.values()].sort((a, b) => a.timestamp - b.timestamp || (a.id || 0) - (b.id || 0));
+    }
+
+    let lastReadRequest;
+    function markVisibleAsRead() {
+      const waId = state.selectedWaId;
+      if (!waId || document.hidden || !atLatest()) return;
+      const throughId = state.messages.reduce((max, message) => Math.max(max, message.id || 0), 0);
+      const readKey = waId + ':' + throughId;
+      if (!throughId || readKey === lastReadRequest) return;
+      lastReadRequest = readKey;
+      void apiFetch('/api/messages/' + encodeURIComponent(waId) + '/read', { method: 'POST', body: JSON.stringify({ throughId }) })
+        .then(res => { if (!res.ok) throw new Error('Status baca belum tersimpan'); refreshConversations(); })
+        .catch(() => { if (lastReadRequest === readKey) lastReadRequest = null; });
+    }
+
+    function updateHistoryControls() {
+      el.olderMessagesBtn.hidden = !state.nextCursor;
+      el.olderMessagesBtn.disabled = state.olderLoading;
+    }
+
+    async function loadLatestMessages({ initial = false } = {}) {
+      const waId = state.selectedWaId;
+      if (!waId) return;
+      const requestId = ++state.historyRequest;
+      if (initial) el.historyStatus.textContent = 'Memuat pesan…';
+      el.retryHistoryBtn.hidden = true;
+      try {
+        const response = await apiFetch('/api/messages/' + encodeURIComponent(waId));
+        if (!response.ok) throw new Error('Pesan gagal dimuat.');
+        const { messages, nextCursor } = await response.json();
+        if (state.selectedWaId !== waId || requestId !== state.historyRequest) return;
+        const wasAtLatest = atLatest();
+        const existing = new Set(state.messages.map(messageKey));
+        const overlaps = messages.some(message => existing.has(messageKey(message)));
+        if (initial || !overlaps) state.nextCursor = nextCursor;
+        const hasNew = messages.some(message => !existing.has(messageKey(message)));
+        state.messages = mergeMessages(state.messages, messages);
+        renderMessages({ latest: initial || wasAtLatest });
+        if (!initial && !wasAtLatest && hasNew) el.jumpLatestBtn.hidden = false;
+        el.historyStatus.textContent = state.messages.length ? '' : 'Belum ada pesan. Tulis pesan pertama.';
+        updateHistoryControls();
+        markVisibleAsRead();
+      } catch (error) {
+        if (requestId !== state.historyRequest || error.message === 'Unauthorized') return;
+        el.historyStatus.textContent = state.messages.length ? 'Pesan gagal diperbarui. Menampilkan data terakhir.' : 'Pesan gagal dimuat.';
+        el.retryHistoryBtn.hidden = false;
+      }
+    }
+
+    async function loadOlderMessages() {
+      const waId = state.selectedWaId;
+      const selection = state.selectionRequest;
+      const cursor = state.nextCursor;
+      if (!waId || !cursor || state.olderLoading) return;
+      state.olderLoading = true;
+      updateHistoryControls();
+      el.historyStatus.textContent = 'Memuat pesan sebelumnya…';
+      try {
+        const response = await apiFetch('/api/messages/' + encodeURIComponent(waId) + '?before=' + encodeURIComponent(cursor));
+        if (!response.ok) throw new Error('Pesan sebelumnya gagal dimuat.');
+        const { messages, nextCursor } = await response.json();
+        if (selection !== state.selectionRequest) return;
+        state.messages = mergeMessages(state.messages, messages);
+        if (state.nextCursor === cursor) state.nextCursor = nextCursor;
+        renderMessages({ preserve: true });
+        el.historyStatus.textContent = '';
+      } catch (error) {
+        if (selection === state.selectionRequest && error.message !== 'Unauthorized') {
+          el.historyStatus.textContent = 'Pesan sebelumnya gagal dimuat. Tekan tombol untuk mencoba lagi.';
+        }
+      } finally {
+        if (selection === state.selectionRequest) { state.olderLoading = false; updateHistoryControls(); }
+      }
+    }
+
+    function syncLayout() {
+      const mobile = window.innerWidth < 768;
+      const chatVisible = Boolean(state.selectedWaId);
+      el.sidebar.classList.toggle('hidden', mobile && chatVisible);
+      el.chatArea.classList.toggle('hidden', mobile && !chatVisible);
+      el.chatArea.classList.toggle('flex', mobile && chatVisible);
+      document.getElementById('mobileBottomNav').classList.toggle('hidden', mobile && chatVisible);
+    }
+
+    function updateComposer() {
+      const waId = state.selectedWaId;
+      const pending = state.pendingSends.has(waId);
+      const failed = state.failedSends.get(waId);
+      el.sendBtn.disabled = !waId || pending || Boolean(failed) || !el.messageInput.value.trim();
+      el.sendBtn.textContent = pending ? 'Mengirim…' : 'Kirim';
+      el.sendStatus.textContent = pending ? 'Mengirim pesan…' : (failed?.error || '');
+      el.retrySendBtn.hidden = !failed || pending;
+      el.dismissSendErrorBtn.hidden = !failed || pending;
     }
 
     async function selectContact(waId, name = '') {
-      const requestId = ++state.selectionRequest;
+      state.selectionRequest++;
       state.selectedWaId = waId;
       state.messages = [];
-      renderMessages();
-      const contact = state.conversations.find((c) => c.wa_id === waId);
-      if (contact) contact.unread_count = 0;
-
-      const display = contact?.name || name || `+${waId}`;
+      state.nextCursor = null;
+      state.olderLoading = false;
+      lastReadRequest = null;
+      el.messageInput.value = state.drafts.get(waId) || '';
+      updateComposer();
+      updateHistoryControls();
+      renderMessages({ latest: true });
+      const contact = state.conversations.find(c => c.wa_id === waId);
+      const display = contact?.name || name || '+' + waId;
       el.chatAvatar.textContent = display.slice(0, 2).toUpperCase();
       el.chatName.textContent = display;
-      el.chatPhone.textContent = `+${waId}`;
-
+      el.chatPhone.textContent = '+' + waId;
       el.emptyState.classList.add('hidden');
       el.activeChat.classList.remove('hidden');
-
-      // Mobile responsive switch
-      if (window.innerWidth < 768) {
-        el.sidebar.classList.add('hidden');
-        el.chatArea.classList.remove('hidden');
-        el.chatArea.classList.add('flex');
-        document.getElementById('mobileBottomNav')?.classList.add('hidden');
-      }
-
+      syncLayout();
       renderConversations();
-      try {
-        const res = await apiFetch(`/api/messages/${encodeURIComponent(waId)}`);
-        if (!res.ok) throw new Error('Gagal memuat pesan');
-        const data = await res.json();
-        if (requestId !== state.selectionRequest) return;
-        const history = data.messages || [];
-        const ids = new Set(history.map((message) => message.wa_message_id));
-        state.messages = [...history, ...state.messages.filter((message) => !ids.has(message.wa_message_id))];
-        renderMessages();
-        el.messageInput.focus();
-      } catch (err) {
-        if (requestId === state.selectionRequest && err.message !== 'Unauthorized') alert(err.message);
-      }
+      if (window.innerWidth >= 768) el.messageInput.focus();
+      await loadLatestMessages({ initial: true });
     }
 
     function showNewMessage(message) {
-      if (state.selectedWaId !== message.wa_id || state.messages.some((item) => item.wa_message_id === message.wa_message_id)) return;
-      state.messages.push(message);
-      renderMessages();
+      if (state.selectedWaId !== message.wa_id || state.messages.some(item => messageKey(item) === messageKey(message))) return;
+      const nearEnd = atLatest() || message.direction === 'out';
+      state.messages = mergeMessages(state.messages, [message]);
+      renderMessages({ latest: nearEnd });
+      if (!nearEnd) el.jumpLatestBtn.hidden = false;
+      el.historyStatus.textContent = '';
+      markVisibleAsRead();
     }
 
     function refreshConversations() {
-      loadConversations().catch((err) => { if (err.message !== 'Unauthorized') console.error(err); });
+      void loadConversations().catch(() => {});
     }
 
     function connectSSE() {
-      if (state.eventSource) state.eventSource.close();
-      const es = new EventSource('/api/events');
-      state.eventSource = es;
-
-      es.addEventListener('open', refreshConversations);
-      es.addEventListener('message:new', (e) => {
-        showNewMessage(JSON.parse(e.data));
+      state.eventSource?.close();
+      el.connectionStatus.textContent = 'Menyambungkan inbox live…';
+      const source = new EventSource('/api/events');
+      state.eventSource = source;
+      source.addEventListener('open', () => {
+        el.connectionStatus.textContent = 'Inbox live tersambung';
+        refreshConversations();
+        void loadLatestMessages();
+      });
+      source.addEventListener('error', () => {
+        el.connectionStatus.textContent = 'Inbox live terputus. Menyambungkan kembali…';
+        if (source.readyState === EventSource.CLOSED) refreshConversations();
+      });
+      source.addEventListener('message:new', (event) => {
+        showNewMessage(JSON.parse(event.data));
         refreshConversations();
       });
-
-      es.addEventListener('message:status', (e) => {
-        const st = JSON.parse(e.data);
-        const target = state.messages.find((m) => m.wa_message_id === st.wa_message_id);
-        if (target) {
-          target.status = st.status;
-          renderMessages();
-        }
+      source.addEventListener('message:status', (event) => {
+        const changed = JSON.parse(event.data);
+        const target = state.messages.find(message => message.wa_message_id === changed.wa_message_id);
+        if (target) { target.status = changed.status; renderMessages(); }
       });
     }
 
     async function init() {
+      syncLayout();
+      updateComposer();
       try {
-        const healthRes = await fetch('/api/health');
-        const health = await healthRes.json();
-        el.statusBadge.innerHTML = health.kirimConfigured
-          ? '<span class="text-emerald-600 font-medium">● Kirimdev Terhubung</span>'
-          : '<span class="text-amber-600 font-medium">● .env Kirimdev Belum Diisi</span>';
-
         await loadConversations();
         connectSSE();
-      } catch (err) {
-        if (err.message !== 'Unauthorized') console.error(err);
+      } catch {
+        el.connectionStatus.textContent = 'Inbox live belum tersambung';
+      }
+      try {
+        const res = await fetch('/api/health');
+        const health = res.ok && await res.json();
+        el.statusBadge.textContent = health?.kirimConfigured ? 'Kirimdev dikonfigurasi' : 'Status Kirimdev belum tersedia';
+      } catch {
+        el.statusBadge.textContent = 'Status Kirimdev belum tersedia';
       }
     }
-
     // --- Event Listeners ---
     el.searchInput.addEventListener('input', renderConversations);
 
+    window.addEventListener('resize', syncLayout);
     el.backToListBtn.addEventListener('click', () => {
-      el.sidebar.classList.remove('hidden');
-      el.chatArea.classList.add('hidden');
-      document.getElementById('mobileBottomNav')?.classList.remove('hidden');
+      state.selectedWaId = null;
+      state.selectionRequest++;
+      state.historyRequest++;
+      el.emptyState.classList.remove('hidden');
+      el.activeChat.classList.add('hidden');
+      syncLayout();
+      renderConversations();
+      el.searchInput.focus();
     });
-
+    el.retryInboxBtn.addEventListener('click', () => { void init(); });
+    el.retryHistoryBtn.addEventListener('click', () => { void loadLatestMessages(); });
+    el.olderMessagesBtn.addEventListener('click', loadOlderMessages);
+    el.jumpLatestBtn.addEventListener('click', () => { renderMessages({ latest: true }); markVisibleAsRead(); });
+    el.messagesContainer.addEventListener('scroll', () => {
+      if (!atLatest()) return;
+      el.jumpLatestBtn.hidden = true;
+      markVisibleAsRead();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) markVisibleAsRead(); });
     let contactSearchTimer;
     let contactSearchRequest = 0;
 
@@ -523,43 +686,50 @@
       selectContact(phone);
     });
 
-    el.messageInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        el.sendForm.dispatchEvent(new Event('submit'));
-      }
-    });
-
-    el.sendForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const text = el.messageInput.value.trim();
-      if (!text || !state.selectedWaId) return;
-
-      el.sendBtn.disabled = true;
-      el.messageInput.value = '';
+    async function sendMessage(waId, text, fromDraft) {
+      if (!waId || !text || state.pendingSends.has(waId) || (fromDraft && state.failedSends.has(waId))) return;
+      state.pendingSends.add(waId);
+      state.failedSends.delete(waId);
+      if (fromDraft) { state.drafts.delete(waId); el.messageInput.value = ''; }
+      updateComposer();
       try {
-        const res = await apiFetch('/api/messages/send', {
-          method: 'POST',
-          body: JSON.stringify({ to: state.selectedWaId, text }),
-        });
+        const res = await apiFetch('/api/messages/send', { method: 'POST', body: JSON.stringify({ to: waId, text }) });
         const data = await res.json();
-        if (!res.ok) {
-          alert(data.error || 'Gagal mengirim pesan');
-          el.messageInput.value = text;
-        } else {
-          if (data.message) showNewMessage(data.message);
-          refreshConversations();
-        }
-      } catch (err) {
-        alert('Gagal mengirim pesan: ' + err.message);
-        el.messageInput.value = text;
+        if (!res.ok) throw new Error(data.error || 'Pengiriman tidak dapat dikonfirmasi.');
+        if (data.message) showNewMessage(data.message);
+        refreshConversations();
+      } catch (error) {
+        state.failedSends.set(waId, { text, error: error.message === 'Unauthorized' ? 'Sesi berakhir. Masuk kembali untuk melanjutkan.' :
+          'Pengiriman belum terkonfirmasi. Periksa riwayat sebelum mencoba lagi.' });
+        if (state.selectedWaId === waId && error.message !== 'Unauthorized') void loadLatestMessages();
       } finally {
-        el.sendBtn.disabled = false;
-        el.messageInput.focus();
+        state.pendingSends.delete(waId);
+        if (state.selectedWaId === waId) updateComposer();
       }
+    }
+
+    el.messageInput.addEventListener('input', () => {
+      if (state.selectedWaId) state.drafts.set(state.selectedWaId, el.messageInput.value);
+      updateComposer();
     });
-
-
+    el.messageInput.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.shiftKey || event.isComposing || window.innerWidth < 768) return;
+      event.preventDefault();
+      if (!el.sendBtn.disabled) el.sendForm.requestSubmit();
+    });
+    el.sendForm.addEventListener('submit', event => {
+      event.preventDefault();
+      void sendMessage(state.selectedWaId, el.messageInput.value.trim(), true);
+    });
+    el.retrySendBtn.addEventListener('click', () => {
+      const waId = state.selectedWaId;
+      const failed = state.failedSends.get(waId);
+      if (failed) void sendMessage(waId, failed.text, false);
+    });
+    el.dismissSendErrorBtn.addEventListener('click', () => {
+      state.failedSends.delete(state.selectedWaId);
+      updateComposer();
+    });
     // --- Google Contacts CSV Import Logic ---
     const impEl = {
       modal: document.getElementById('importModal'),

@@ -101,3 +101,72 @@ Audit terstruktur beserta hash isi staged dan diff: [2026-12-02-23-52-34-a7d080.
 | 2026-12-02 23:51:49 +07:00 | `src/server.js` | 257–257 | 307–313 | app.get('/api/events', requireAuth, (req, res) => { | modified |
 | 2026-12-02 23:51:49 +07:00 | `src/server.js` | 989–989 | 1045–1045 | app.post('/api/autoreplies/test', requireAuth, async (req, res) => { | modified |
 | 2026-12-02 23:52:20 +07:00 | `test/dashboard.test.js` | — | 1–76 | startServer, directory, probe, port, child, stopped, request, password | added |
+
+## [2026-12-02 23:57:57 +07:00] — Perbaiki draf, pengiriman, dan sinkronisasi inbox
+
+Waktu pencatatan: **2026-12-02 23:57:57 +07:00**. Waktu pada tabel adalah modifikasi terakhir file, bukan rekonstruksi setiap edit. Baris sebelum mengacu pada commit `9cbee71`; baris sesudah mengacu pada isi staged commit ini.
+
+Verifikasi: Enam uji integrasi lulus, mencakup draf per penerima, submit ganda, pindah layar, pemulihan koneksi, status gagal muat, histori 205 pesan dan cursor baca. Pemeriksaan sintaks dan git diff --check lulus.
+
+Audit terstruktur beserta hash isi staged dan diff: [2026-12-02-23-57-57-9c9cba.json](docs/change-audit/2026-12-02-23-57-57-9c9cba.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 16–16 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 21–21 | 22–22 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 23–23 | 24–24 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 37–37 | 38–38 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 39–39 | 40–40 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 53–53 | 54–54 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 57–57 | 58–58 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 60–60 | 61–61 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 65–65 | 66–66 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 137–137 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 141–145 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 141–143 | 148–148 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 182–186 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 188–193 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 197–197 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 208–208 | 225–225 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 237–243 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 284–288 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 316–316 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 290–290 | 320–320 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 294–294 | 324–324 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 329–329 | 359–360 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 348–348 | 379–381 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 353–358 | 386–512 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 362–362 | 516–516 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 365–369 | 519–527 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 372–373 | 530–530 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 376–384 | 533–533 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 386–398 | 535–536 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 402–404 | 540–546 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 408–408 | 550–550 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 412–418 | 554–559 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 561–561 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 421–428 | 563–574 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 579–580 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 434–439 | — | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 442–443 | 584–592 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 446–446 | — | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 598–598 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 451–453 | 600–607 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 455–455 | 609–618 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 526–539 | 689–694 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 541–544 | 696–696 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 546–555 | 698–704 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 557–558 | 706–707 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | 560–561 | 709–709 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:56:48 +07:00 | `public/index.html` | — | 711–732 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/db.js` | 141–143 | 141–143 | const stmtGetMessages = db.prepare(` | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/db.js` | 147–147 | 147–149 | const stmtMarkRead = db.prepare(` | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/db.js` | 296–296 | 298–298 | export function insertMessage({ | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/db.js` | 317–318 | 319–326 | export function searchContacts(query, phone) { | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/db.js` | 321–322 | 329–330 | export function getMessages(waId, limit = 200) { | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/server.js` | — | 210–210 | app.post( | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/server.js` | 353–354 | 354–370 | app.get('/api/messages/:waId', requireAuth, (req, res) => { | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/server.js` | 372–372 | 388–388 | async function sendWhatsAppText(to, text) { | modified |
+| 2026-12-02 23:54:51 +07:00 | `src/server.js` | — | 407–407 | async function sendWhatsAppText(to, text) { | modified |
+| 2026-12-02 23:57:06 +07:00 | `test/dashboard.test.js` | — | 77–109 | test('missing password configuration fails closed without disabling the webhook' | modified |
+| 2026-12-02 23:57:41 +07:00 | `test/inbox.test.js` | — | 1–102 | source, a, b, fixture, elements, calls, sends, streams | added |

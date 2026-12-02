@@ -74,3 +74,36 @@ test('missing password configuration fails closed without disabling the webhook'
   assert.equal((await request('/api/auth/session', { method: 'POST' })).status, 503);
   assert.equal((await request('/api/webhook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 200);
 });
+
+test('history starts with the latest page and marking read keeps newer arrivals unread', async t => {
+  const password = 'fixture-history';
+  const request = await startServer(t, password);
+  const json = { 'content-type': 'application/json' };
+  const login = await request('/api/auth/session', { method: 'POST', headers: json, body: JSON.stringify({ password }) });
+  const headers = { ...json, cookie: login.headers.get('set-cookie').split(';')[0] };
+  const phone = '628111111111';
+  const inbound = (start, end) => request('/api/webhook', {
+    method: 'POST', headers: json,
+    body: JSON.stringify({ entry: [{ changes: [{ value: { messages: Array.from({ length: end - start + 1 }, (_, offset) => ({
+      id: 'fixture-' + (start + offset), from: phone, type: 'text', timestamp: '1000', text: { body: 'fixture' },
+    })) } }] }] }),
+  });
+  assert.equal((await inbound(1, 205)).status, 200);
+  const route = '/api/messages/' + phone;
+  const history = await (await request(route, { headers })).json();
+  assert.equal(history.messages.length, 50);
+  assert.equal(history.messages[0].wa_message_id, 'fixture-156');
+  assert.equal(history.messages.at(-1).wa_message_id, 'fixture-205');
+  const older = await (await request(route + '?before=' + encodeURIComponent(history.nextCursor), { headers })).json();
+  assert.equal(older.messages[0].wa_message_id, 'fixture-106');
+  assert.equal(older.messages.at(-1).wa_message_id, 'fixture-155');
+  assert.equal((await request(route + '?before=invalid', { headers })).status, 400);
+  const unread = async () => (await (await request('/api/conversations', { headers })).json()).conversations[0].unread_count;
+  assert.equal(await unread(), 205);
+  assert.equal((await inbound(206, 206)).status, 200);
+  const marked = await request(route + '/read', {
+    method: 'POST', headers, body: JSON.stringify({ throughId: history.messages.at(-1).id }),
+  });
+  assert.equal(marked.status, 204);
+  assert.equal(await unread(), 1);
+});

@@ -207,6 +207,7 @@ app.post(
             });
 
             broadcast('message:new', {
+              id: inserted,
               wa_id: waId,
               name,
               wa_message_id: msg.id,
@@ -350,8 +351,23 @@ app.post('/api/contacts/import', requireAuth, (req, res) => {
 
 app.get('/api/messages/:waId', requireAuth, (req, res) => {
   const waId = normalizePhone(req.params.waId);
-  markAsRead(waId);
-  res.json({ messages: getMessages(waId) });
+  let before;
+  if (req.query.before !== undefined) {
+    const parts = typeof req.query.before === 'string' && /^(\d+):(\d+)$/.exec(req.query.before);
+    if (!parts || !Number.isSafeInteger(Number(parts[1])) || !Number.isSafeInteger(Number(parts[2])) || Number(parts[2]) < 1) {
+      return res.status(400).json({ error: 'Penunjuk halaman pesan tidak valid.' });
+    }
+    before = { timestamp: Number(parts[1]), id: Number(parts[2]) };
+  }
+  return res.json(getMessages(waId, before));
+});
+
+app.post('/api/messages/:waId/read', requireAuth, (req, res) => {
+  const waId = normalizePhone(req.params.waId);
+  const throughId = req.body?.throughId;
+  if (!waId || !Number.isSafeInteger(throughId) || throughId < 1) return res.status(400).json({ error: 'Batas pesan tidak valid.' });
+  markAsRead(waId, throughId);
+  return res.sendStatus(204);
 });
 
 async function sendWhatsAppText(to, text) {
@@ -369,7 +385,7 @@ async function sendWhatsAppText(to, text) {
   const waMessageId = result?.id || `local_${Date.now()}`;
   const timestamp = Math.floor(Date.now() / 1000);
 
-  insertMessage({
+  const id = insertMessage({
     waMessageId,
     waId: to,
     direction: 'out',
@@ -388,6 +404,7 @@ async function sendWhatsAppText(to, text) {
   });
 
   const payload = {
+    id,
     wa_id: to,
     wa_message_id: waMessageId,
     direction: 'out',

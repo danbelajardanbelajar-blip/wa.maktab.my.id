@@ -1,0 +1,1057 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-02 23:57:57 +07:00",
+  "title": "Perbaiki draf, pengiriman, dan sinkronisasi inbox",
+  "baseCommit": "9cbee719baf443a45a5df27c1b037ae13fa7b1cb",
+  "checks": "Enam uji integrasi lulus, mencakup draf per penerima, submit ganda, pindah layar, pemulihan koneksi, status gagal muat, histori 205 pesan dan cursor baca. Pemeriksaan sintaks dan git diff --check lulus.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file. Waktu setiap edit terdahulu tidak direkonstruksi.",
+  "records": [
+    {
+      "file": "public/index.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:56:48 +07:00",
+      "stagedSha256": "9807384c304844a5aae547033f99da32cfb673576eb3ad2751a64e3de9a8701c",
+      "diffSha256": "e31a22c254bdf9745dff96f53f5fa923bc36b3660f22f0ea55bb01aa4910b41b",
+      "symbols": [
+        "state",
+        "el",
+        "formatTime",
+        "d",
+        "escapeHtml",
+        "statusTick",
+        "renderConversations",
+        "q",
+        "phoneQuery",
+        "filtered",
+        "name",
+        "phone",
+        "active",
+        "display",
+        "initials",
+        "renderMessages",
+        "isOut",
+        "loadConversations",
+        "requestId",
+        "res",
+        "data",
+        "atLatest",
+        "list",
+        "messageKey",
+        "mergeMessages",
+        "messages",
+        "markVisibleAsRead",
+        "waId",
+        "throughId",
+        "readKey",
+        "updateHistoryControls",
+        "loadLatestMessages",
+        "response",
+        "wasAtLatest",
+        "existing",
+        "overlaps",
+        "hasNew",
+        "loadOlderMessages",
+        "selection",
+        "cursor",
+        "syncLayout",
+        "mobile",
+        "chatVisible",
+        "updateComposer",
+        "pending",
+        "failed",
+        "selectContact",
+        "contact",
+        "showNewMessage",
+        "nearEnd",
+        "refreshConversations",
+        "connectSSE",
+        "source",
+        "changed",
+        "target",
+        "init",
+        "health",
+        "draftPhone",
+        "digits",
+        "closeNewChat",
+        "searchNewChatContacts",
+        "query",
+        "button",
+        "sendMessage",
+        "impEl",
+        "parseCSV",
+        "rows",
+        "ch",
+        "normalizeWaPhone",
+        "extractGoogleContacts",
+        "headers",
+        "lowerHeaders",
+        "idxName",
+        "idxFirst",
+        "idxMid",
+        "idxLast",
+        "idxOrg",
+        "phoneIndices",
+        "result",
+        "seen",
+        "cols",
+        "rawCell",
+        "openImportModal",
+        "closeImportModal",
+        "file",
+        "text"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 15,
+            "count": 0
+          },
+          "after": {
+            "line": 16,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 21,
+            "count": 1
+          },
+          "after": {
+            "line": 22,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 23,
+            "count": 1
+          },
+          "after": {
+            "line": 24,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 37,
+            "count": 1
+          },
+          "after": {
+            "line": 38,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 39,
+            "count": 1
+          },
+          "after": {
+            "line": 40,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 53,
+            "count": 1
+          },
+          "after": {
+            "line": 54,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 57,
+            "count": 1
+          },
+          "after": {
+            "line": 58,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 60,
+            "count": 1
+          },
+          "after": {
+            "line": 61,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 65,
+            "count": 1
+          },
+          "after": {
+            "line": 66,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 135,
+            "count": 0
+          },
+          "after": {
+            "line": 137,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 138,
+            "count": 0
+          },
+          "after": {
+            "line": 141,
+            "count": 5
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 141,
+            "count": 3
+          },
+          "after": {
+            "line": 148,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 176,
+            "count": 0
+          },
+          "after": {
+            "line": 182,
+            "count": 5
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 177,
+            "count": 0
+          },
+          "after": {
+            "line": 188,
+            "count": 6
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 180,
+            "count": 0
+          },
+          "after": {
+            "line": 197,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 208,
+            "count": 1
+          },
+          "after": {
+            "line": 225,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 219,
+            "count": 0
+          },
+          "after": {
+            "line": 237,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 259,
+            "count": 0
+          },
+          "after": {
+            "line": 284,
+            "count": 5
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 286,
+            "count": 0
+          },
+          "after": {
+            "line": 316,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 290,
+            "count": 1
+          },
+          "after": {
+            "line": 320,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 294,
+            "count": 1
+          },
+          "after": {
+            "line": 324,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 329,
+            "count": 1
+          },
+          "after": {
+            "line": 359,
+            "count": 2
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 348,
+            "count": 1
+          },
+          "after": {
+            "line": 379,
+            "count": 3
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 353,
+            "count": 6
+          },
+          "after": {
+            "line": 386,
+            "count": 127
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 362,
+            "count": 1
+          },
+          "after": {
+            "line": 516,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 365,
+            "count": 5
+          },
+          "after": {
+            "line": 519,
+            "count": 9
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 372,
+            "count": 2
+          },
+          "after": {
+            "line": 530,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 376,
+            "count": 9
+          },
+          "after": {
+            "line": 533,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 386,
+            "count": 13
+          },
+          "after": {
+            "line": 535,
+            "count": 2
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 402,
+            "count": 3
+          },
+          "after": {
+            "line": 540,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 408,
+            "count": 1
+          },
+          "after": {
+            "line": 550,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 412,
+            "count": 7
+          },
+          "after": {
+            "line": 554,
+            "count": 6
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 419,
+            "count": 0
+          },
+          "after": {
+            "line": 561,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 421,
+            "count": 8
+          },
+          "after": {
+            "line": 563,
+            "count": 12
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 432,
+            "count": 0
+          },
+          "after": {
+            "line": 579,
+            "count": 2
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 434,
+            "count": 6
+          },
+          "after": {
+            "line": 581,
+            "count": 0
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 442,
+            "count": 2
+          },
+          "after": {
+            "line": 584,
+            "count": 9
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 446,
+            "count": 1
+          },
+          "after": {
+            "line": 594,
+            "count": 0
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 449,
+            "count": 0
+          },
+          "after": {
+            "line": 598,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 451,
+            "count": 3
+          },
+          "after": {
+            "line": 600,
+            "count": 8
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 455,
+            "count": 1
+          },
+          "after": {
+            "line": 609,
+            "count": 10
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 526,
+            "count": 14
+          },
+          "after": {
+            "line": 689,
+            "count": 6
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 541,
+            "count": 4
+          },
+          "after": {
+            "line": 696,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 546,
+            "count": 10
+          },
+          "after": {
+            "line": 698,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 557,
+            "count": 2
+          },
+          "after": {
+            "line": 706,
+            "count": 2
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 560,
+            "count": 2
+          },
+          "after": {
+            "line": 709,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 562,
+            "count": 0
+          },
+          "after": {
+            "line": 711,
+            "count": 22
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "src/db.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:54:51 +07:00",
+      "stagedSha256": "9b74da8e03936bd034e381f986719ac5fcacde8629e2d36a79f79e4d40cd739a",
+      "diffSha256": "2dc8c90a7ce158ac9469daeca9fa29616295c8027b2792f9107e59d43c97f46a",
+      "symbols": [
+        "dataDir",
+        "db",
+        "schedCols",
+        "arCols",
+        "stmtUpsertContact",
+        "stmtInsertMessage",
+        "stmtUpdateStatus",
+        "stmtListContacts",
+        "stmtListConversations",
+        "contactSearchKey",
+        "stmtSearchContacts",
+        "stmtGetMessages",
+        "stmtMarkRead",
+        "stmtCreateSchedule",
+        "stmtListSchedules",
+        "stmtCountSchedules",
+        "stmtGetDueSchedules",
+        "stmtMarkScheduleSent",
+        "stmtRescheduleNext",
+        "stmtMarkScheduleFailed",
+        "stmtCancelSchedule",
+        "stmtUpdateSchedule",
+        "stmtDeleteSchedule",
+        "stmtListAutoReplies",
+        "stmtListActiveAutoReplies",
+        "stmtCreateAutoReply",
+        "stmtUpdateAutoReply",
+        "stmtToggleAutoReply",
+        "stmtDeleteAutoReply",
+        "stmtGetCooldown",
+        "stmtRecordAutoReplyHit",
+        "stmtUpsertAutoReplyLog",
+        "stmtUpsertSearchSession",
+        "stmtGetSearchSession",
+        "stmtImportContact",
+        "upsertContact",
+        "insertMessage",
+        "result",
+        "updateMessageStatus",
+        "listContacts",
+        "listConversations",
+        "searchContacts",
+        "getMessages",
+        "limit",
+        "rows",
+        "oldest",
+        "markAsRead",
+        "createSchedule",
+        "createdAt",
+        "res",
+        "listSchedules",
+        "safeLimit",
+        "safePage",
+        "total",
+        "totalPages",
+        "clampedPage",
+        "offset",
+        "schedules",
+        "getDueSchedules",
+        "markScheduleSent",
+        "rescheduleNext",
+        "markScheduleFailed",
+        "cancelSchedule",
+        "updateSchedule",
+        "deleteSchedule",
+        "importContacts",
+        "listAutoReplies",
+        "listActiveAutoReplies",
+        "createAutoReply",
+        "updateAutoReply",
+        "toggleAutoReply",
+        "deleteAutoReply",
+        "canTriggerAutoReply",
+        "row",
+        "nowSec",
+        "recordAutoReplyHit",
+        "saveSearchSession",
+        "getSearchSession"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 141,
+            "count": 3
+          },
+          "after": {
+            "line": 141,
+            "count": 3
+          },
+          "section": "const stmtGetMessages = db.prepare(`"
+        },
+        {
+          "before": {
+            "line": 147,
+            "count": 1
+          },
+          "after": {
+            "line": 147,
+            "count": 3
+          },
+          "section": "const stmtMarkRead = db.prepare(`"
+        },
+        {
+          "before": {
+            "line": 296,
+            "count": 1
+          },
+          "after": {
+            "line": 298,
+            "count": 1
+          },
+          "section": "export function insertMessage({"
+        },
+        {
+          "before": {
+            "line": 317,
+            "count": 2
+          },
+          "after": {
+            "line": 319,
+            "count": 8
+          },
+          "section": "export function searchContacts(query, phone) {"
+        },
+        {
+          "before": {
+            "line": 321,
+            "count": 2
+          },
+          "after": {
+            "line": 329,
+            "count": 2
+          },
+          "section": "export function getMessages(waId, limit = 200) {"
+        }
+      ]
+    },
+    {
+      "file": "src/server.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:54:51 +07:00",
+      "stagedSha256": "dd83a54004bf6d200cdc1338a57eeb72507a40d31d75cf5af1bd6d335adbb761",
+      "diffSha256": "55ba558bf5ac3073f85bf5b7816019c440edaa6047004c666237849ee59a430d",
+      "symbols": [
+        "__dirname",
+        "app",
+        "PORT",
+        "KIRIM_API_KEY",
+        "KIRIM_PHONE_NUMBER_ID",
+        "KIRIM_WEBHOOK_SECRET",
+        "APP_PASSWORD",
+        "isKirimConfigured",
+        "kirim",
+        "sseClients",
+        "broadcast",
+        "payload",
+        "extractMessageBody",
+        "normalizePhone",
+        "sessionCookie",
+        "sessionLifetime",
+        "dashboardSessions",
+        "loginAttempts",
+        "passwordDigest",
+        "sameOrigin",
+        "sessionToken",
+        "requireAuth",
+        "session",
+        "rawBody",
+        "hasRealSecret",
+        "sigHeader",
+        "entries",
+        "changes",
+        "value",
+        "contactsMap",
+        "waId",
+        "timestamp",
+        "body",
+        "name",
+        "inserted",
+        "updated",
+        "now",
+        "attempt",
+        "provided",
+        "previous",
+        "token",
+        "expiry",
+        "query",
+        "phone",
+        "rawList",
+        "normalized",
+        "seen",
+        "imported",
+        "parts",
+        "throughId",
+        "sendWhatsAppText",
+        "result",
+        "waMessageId",
+        "id",
+        "to",
+        "text",
+        "VALID_REPEAT_TYPES",
+        "computeNextSchedule",
+        "nowSec",
+        "d",
+        "advance",
+        "parseScheduleInput",
+        "scheduledAt",
+        "repeatType",
+        "parsed",
+        "schedule",
+        "cancelled",
+        "deleted",
+        "processScheduledMessages",
+        "due",
+        "nextScheduledAt",
+        "MAKTABAH_API_URL",
+        "VALID_MATCH_TYPES",
+        "VALID_ACTION_TYPES",
+        "matchAutoReplyRule",
+        "rawKw",
+        "re",
+        "keywords",
+        "extractQueryForRule",
+        "raw",
+        "lower",
+        "stripped",
+        "createConcurrencyLimiter",
+        "queue",
+        "next",
+        "err",
+        "aiLimiter",
+        "searchLimiter",
+        "STOPWORDS_ID",
+        "extractShortKeywords",
+        "words",
+        "queryMaktabahAI",
+        "res",
+        "data",
+        "refs",
+        "title",
+        "loc",
+        "link",
+        "formatPaginationFooter",
+        "totalPages",
+        "queryMaktabahSearch",
+        "limit",
+        "url",
+        "results",
+        "total",
+        "startNum",
+        "lines",
+        "snippet",
+        "queryMaktabahTitles",
+        "items",
+        "meta",
+        "queryMaktabahPdf",
+        "combined",
+        "schData",
+        "schItems",
+        "arcData",
+        "arcDocs",
+        "creator",
+        "year",
+        "offset",
+        "pageItems",
+        "totalFound",
+        "renderReplyTemplate",
+        "resolveAutoReplyText",
+        "action",
+        "q",
+        "aiText",
+        "isBusyOrTimeout",
+        "shortQ",
+        "searchText",
+        "titleText",
+        "pdfText",
+        "resolveNumericPagination",
+        "trimmed",
+        "page",
+        "tryAutoReply",
+        "paged",
+        "rules",
+        "parseAutoReplyInput",
+        "matchType",
+        "actionType",
+        "keyword",
+        "replyText",
+        "priority",
+        "cooldownMinutes",
+        "isActive",
+        "rule",
+        "ok",
+        "matched",
+        "previewReply"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 209,
+            "count": 0
+          },
+          "after": {
+            "line": 210,
+            "count": 1
+          },
+          "section": "app.post("
+        },
+        {
+          "before": {
+            "line": 353,
+            "count": 2
+          },
+          "after": {
+            "line": 354,
+            "count": 17
+          },
+          "section": "app.get('/api/messages/:waId', requireAuth, (req, res) => {"
+        },
+        {
+          "before": {
+            "line": 372,
+            "count": 1
+          },
+          "after": {
+            "line": 388,
+            "count": 1
+          },
+          "section": "async function sendWhatsAppText(to, text) {"
+        },
+        {
+          "before": {
+            "line": 390,
+            "count": 0
+          },
+          "after": {
+            "line": 407,
+            "count": 1
+          },
+          "section": "async function sendWhatsAppText(to, text) {"
+        }
+      ]
+    },
+    {
+      "file": "test/dashboard.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:57:06 +07:00",
+      "stagedSha256": "bb0e77e4ae6bb47c40f87e15ae2087e34be79ed89c538f7c54d389b3415ef6f5",
+      "diffSha256": "4bebb3d102ed4b72831b2ef359868a09ceff0f4e33c96b3316e068df12d2ca50",
+      "symbols": [
+        "startServer",
+        "directory",
+        "probe",
+        "port",
+        "child",
+        "stopped",
+        "request",
+        "password",
+        "denied",
+        "login",
+        "session",
+        "cookie",
+        "headers",
+        "events",
+        "stream",
+        "json",
+        "phone",
+        "inbound",
+        "route",
+        "history",
+        "older",
+        "unread",
+        "marked"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 76,
+            "count": 0
+          },
+          "after": {
+            "line": 77,
+            "count": 33
+          },
+          "section": "test('missing password configuration fails closed without disabling the webhook'"
+        }
+      ]
+    },
+    {
+      "file": "test/inbox.test.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-02 23:57:41 +07:00",
+      "stagedSha256": "b5125a34452e8463d142b69c1d884d2bb2f3e333031f5509220e8f8484c5a718",
+      "diffSha256": "173c3f454f60cc9b7440dab545e90b3fb1670b6b4c58a88f5b3d889626c21a46",
+      "symbols": [
+        "source",
+        "a",
+        "b",
+        "fixture",
+        "elements",
+        "calls",
+        "sends",
+        "streams",
+        "window",
+        "get",
+        "handlers",
+        "classes",
+        "element",
+        "request",
+        "context",
+        "app",
+        "input"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 102
+          },
+          "section": "module/file"
+        }
+      ]
+    }
+  ]
+}
