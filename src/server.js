@@ -775,22 +775,32 @@ async function resolveNumericPagination(waId, body) {
 async function tryAutoReply({ waId, name, body }) {
   if (!kirim || !body) return;
   try {
-    const paged = await resolveNumericPagination(waId, body);
-    if (paged) {
-      await sendWhatsAppText(waId, paged.replyText);
-      return;
+    let replyText = '';
+    let matchedRule = null;
+
+    try {
+      const paged = await resolveNumericPagination(waId, body);
+      if (paged) {
+        replyText = paged.replyText;
+      } else {
+        const rules = listActiveAutoReplies();
+        matchedRule = matchAutoReplyRule(rules, body);
+        if (!matchedRule) return;
+        if (!canTriggerAutoReply(matchedRule.id, waId, matchedRule.cooldown_minutes)) return;
+        replyText = await resolveAutoReplyText(matchedRule, { name, waId, body });
+      }
+    } catch (lookupErr) {
+      console.error('[AutoReply] Lookup Error:', lookupErr.message);
+      replyText =
+        'Maaf, layanan maktab.my.id sedang sibuk atau lambat merespons. Silakan coba beberapa saat lagi, atau kunjungi https://maktab.my.id';
     }
 
-    const rules = listActiveAutoReplies();
-    const matched = matchAutoReplyRule(rules, body);
-    if (!matched) return;
-    if (!canTriggerAutoReply(matched.id, waId, matched.cooldown_minutes)) return;
-
-    const replyText = await resolveAutoReplyText(matched, { name, waId, body });
     if (!replyText) return;
     await sendWhatsAppText(waId, replyText);
-    recordAutoReplyHit(matched.id, waId);
-    broadcast('autoreply:updated', { id: matched.id });
+    if (matchedRule) {
+      recordAutoReplyHit(matchedRule.id, waId);
+      broadcast('autoreply:updated', { id: matchedRule.id });
+    }
   } catch (err) {
     console.error('[AutoReply] Error:', err.message);
   }
