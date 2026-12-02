@@ -16,6 +16,7 @@ import {
   markAsRead,
   markScheduleFailed,
   markScheduleSent,
+  rescheduleNext,
   updateMessageStatus,
   upsertContact,
 } from './db.js';
@@ -340,10 +341,30 @@ app.get('/api/schedules', requireAuth, (_req, res) => {
   res.json({ schedules: listSchedules() });
 });
 
+const VALID_REPEAT_TYPES = new Set(['none', 'hourly', 'daily', 'weekly', 'monthly']);
+
+function computeNextSchedule(baseUnixSec, repeatType) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const d = new Date(baseUnixSec * 1000);
+  const advance = () => {
+    if (repeatType === 'hourly') d.setHours(d.getHours() + 1);
+    else if (repeatType === 'daily') d.setDate(d.getDate() + 1);
+    else if (repeatType === 'weekly') d.setDate(d.getDate() + 7);
+    else if (repeatType === 'monthly') d.setMonth(d.getMonth() + 1);
+  };
+  advance();
+  // Jika server sempat mati, majukan hingga jadwal berikutnya berada di masa depan
+  while (Math.floor(d.getTime() / 1000) <= nowSec) {
+    advance();
+  }
+  return Math.floor(d.getTime() / 1000);
+}
+
 app.post('/api/schedules', requireAuth, (req, res) => {
   const to = normalizePhone(req.body?.to);
   const text = String(req.body?.text || '').trim();
   const scheduledAt = Number(req.body?.scheduledAt);
+  const repeatType = String(req.body?.repeatType || 'none');
 
   if (!to || !text) {
     return res.status(400).json({ error: 'Nomor tujuan dan pesan wajib diisi' });
@@ -351,8 +372,11 @@ app.post('/api/schedules', requireAuth, (req, res) => {
   if (!Number.isFinite(scheduledAt) || scheduledAt <= 0) {
     return res.status(400).json({ error: 'Waktu jadwal tidak valid' });
   }
+  if (!VALID_REPEAT_TYPES.has(repeatType)) {
+    return res.status(400).json({ error: 'Tipe ripitasi tidak valid' });
+  }
 
-  const schedule = createSchedule({ waId: to, body: text, scheduledAt });
+  const schedule = createSchedule({ waId: to, body: text, scheduledAt, repeatType });
   broadcast('schedule:updated', schedule);
   return res.status(201).json({ ok: true, schedule });
 });
@@ -379,8 +403,18 @@ async function processScheduledMessages() {
     for (const item of due) {
       try {
         await sendWhatsAppText(item.wa_id, item.body);
-        markScheduleSent(item.id);
-        broadcast('schedule:updated', { id: item.id, status: 'sent' });
+        if (item.repeat_type && item.repeat_type !== 'none') {
+          const nextScheduledAt = computeNextSchedule(item.scheduled_at, item.repeat_type);
+          rescheduleNext(item.id, nextScheduledAt);
+          broadcast('schedule:updated', {
+            id: item.id,
+            status: 'pending',
+            scheduled_at: nextScheduledAt,
+          });
+        } else {
+          markScheduleSent(item.id);
+          broadcast('schedule:updated', { id: item.id, status: 'sent' });
+        }
       } catch (err) {
         console.error(`[Scheduler] Gagal kirim jadwal #${item.id}:`, err.message);
         markScheduleFailed(item.id, err.message);

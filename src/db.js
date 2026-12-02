@@ -39,6 +39,7 @@ db.exec(`
     wa_id TEXT NOT NULL,
     body TEXT NOT NULL,
     scheduled_at INTEGER NOT NULL,
+    repeat_type TEXT NOT NULL DEFAULT 'none',
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed', 'cancelled')),
     error TEXT,
     created_at INTEGER NOT NULL,
@@ -47,6 +48,11 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_scheduled_pending ON scheduled_messages (status, scheduled_at);
 `);
+
+const schedCols = db.prepare('PRAGMA table_info(scheduled_messages)').all();
+if (!schedCols.some((c) => c.name === 'repeat_type')) {
+  db.exec(`ALTER TABLE scheduled_messages ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'none'`);
+}
 
 const stmtUpsertContact = db.prepare(`
   INSERT INTO contacts (wa_id, name, last_message, last_timestamp, unread_count)
@@ -90,19 +96,19 @@ const stmtMarkRead = db.prepare(`
 `);
 
 const stmtCreateSchedule = db.prepare(`
-  INSERT INTO scheduled_messages (wa_id, body, scheduled_at, status, created_at)
-  VALUES (@waId, @body, @scheduledAt, 'pending', @createdAt)
+  INSERT INTO scheduled_messages (wa_id, body, scheduled_at, repeat_type, status, created_at)
+  VALUES (@waId, @body, @scheduledAt, @repeatType, 'pending', @createdAt)
 `);
 
 const stmtListSchedules = db.prepare(`
-  SELECT id, wa_id, body, scheduled_at, status, error, created_at, sent_at
+  SELECT id, wa_id, body, scheduled_at, repeat_type, status, error, created_at, sent_at
   FROM scheduled_messages
   ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, scheduled_at ASC, id DESC
   LIMIT 100
 `);
 
 const stmtGetDueSchedules = db.prepare(`
-  SELECT id, wa_id, body, scheduled_at
+  SELECT id, wa_id, body, scheduled_at, repeat_type
   FROM scheduled_messages
   WHERE status = 'pending' AND scheduled_at <= ?
   ORDER BY scheduled_at ASC
@@ -110,6 +116,10 @@ const stmtGetDueSchedules = db.prepare(`
 
 const stmtMarkScheduleSent = db.prepare(`
   UPDATE scheduled_messages SET status = 'sent', sent_at = @sentAt, error = NULL WHERE id = @id
+`);
+
+const stmtRescheduleNext = db.prepare(`
+  UPDATE scheduled_messages SET scheduled_at = @nextScheduledAt, sent_at = @sentAt, error = NULL WHERE id = @id
 `);
 
 const stmtMarkScheduleFailed = db.prepare(`
@@ -178,14 +188,15 @@ export function markAsRead(waId) {
   stmtMarkRead.run(waId);
 }
 
-export function createSchedule({ waId, body, scheduledAt }) {
+export function createSchedule({ waId, body, scheduledAt, repeatType = 'none' }) {
   const createdAt = Math.floor(Date.now() / 1000);
-  const res = stmtCreateSchedule.run({ waId, body, scheduledAt, createdAt });
+  const res = stmtCreateSchedule.run({ waId, body, scheduledAt, repeatType, createdAt });
   return {
     id: Number(res.lastInsertRowid),
     wa_id: waId,
     body,
     scheduled_at: scheduledAt,
+    repeat_type: repeatType,
     status: 'pending',
     error: null,
     created_at: createdAt,
@@ -203,6 +214,14 @@ export function getDueSchedules(nowSec = Math.floor(Date.now() / 1000)) {
 
 export function markScheduleSent(id) {
   stmtMarkScheduleSent.run({ id, sentAt: Math.floor(Date.now() / 1000) });
+}
+
+export function rescheduleNext(id, nextScheduledAt) {
+  stmtRescheduleNext.run({
+    id,
+    nextScheduledAt,
+    sentAt: Math.floor(Date.now() / 1000),
+  });
 }
 
 export function markScheduleFailed(id, error) {

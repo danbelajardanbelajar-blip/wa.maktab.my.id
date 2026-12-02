@@ -72,6 +72,17 @@
             </div>
           </div>
           <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Ripitasi (Pengulangan)</label>
+            <select id="schedRepeat"
+              class="w-full bg-white border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="none">Sekali saja (Tidak berulang)</option>
+              <option value="hourly">Per Jam</option>
+              <option value="daily">Per Hari</option>
+              <option value="weekly">Per Minggu</option>
+              <option value="monthly">Per Bulan</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">Isi Pesan</label>
             <textarea id="schedText" rows="3" placeholder="Tulis pesan terjadwal..." required
               class="w-full bg-white border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
@@ -445,6 +456,7 @@
       form: document.getElementById('scheduleForm'),
       phone: document.getElementById('schedPhone'),
       time: document.getElementById('schedTime'),
+      repeat: document.getElementById('schedRepeat'),
       text: document.getElementById('schedText'),
       submitBtn: document.getElementById('schedSubmitBtn'),
       list: document.getElementById('scheduleList'),
@@ -477,6 +489,17 @@
       return `<span class="px-2 py-0.5 text-[11px] font-medium rounded-full ${map[status] || 'bg-gray-100'}">${labels[status] || status}</span>`;
     }
 
+    function repeatBadge(repeatType) {
+      const labels = {
+        hourly: '🔁 Per Jam',
+        daily: '🔁 Per Hari',
+        weekly: '🔁 Per Minggu',
+        monthly: '🔁 Per Bulan',
+      };
+      if (!repeatType || repeatType === 'none') return '';
+      return `<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-sky-100 text-sky-800">${labels[repeatType] || repeatType}</span>`;
+    }
+
     async function loadSchedules() {
       const res = await apiFetch('/api/schedules');
       const data = await res.json();
@@ -492,9 +515,11 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-medium text-sm">+${escapeHtml(s.wa_id)}</span>
                 ${scheduleBadge(s.status)}
+                ${repeatBadge(s.repeat_type)}
                 <span class="text-xs text-gray-500">• ${formatDateTime(s.scheduled_at)}</span>
               </div>
               <p class="text-xs text-gray-700 mt-1 whitespace-pre-wrap break-words">${escapeHtml(s.body)}</p>
+              ${s.sent_at && s.repeat_type && s.repeat_type !== 'none' ? `<p class="text-[11px] text-gray-400 mt-1">Terakhir kirim: ${formatDateTime(s.sent_at)}</p>` : ''}
               ${s.error ? `<p class="text-[11px] text-red-600 mt-1">Error: ${escapeHtml(s.error)}</p>` : ''}
             </div>
             ${s.status === 'pending' ? `<button data-cancel-id="${s.id}" class="cancel-sched-btn text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 shrink-0">Batalkan</button>` : ''}
@@ -539,6 +564,7 @@
             to: schedEl.phone.value,
             text: schedEl.text.value,
             scheduledAt,
+            repeatType: schedEl.repeat.value,
           }),
         });
         const data = await res.json();
