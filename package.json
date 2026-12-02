@@ -1,0 +1,16 @@
+{
+  "name": "wa-maktab-my-id",
+  "version": "1.0.0",
+  "description": "WhatsApp Web Live Chat Inbox integrated with Kirimdev",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@kirimdev/sdk": "^3.23.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
