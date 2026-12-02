@@ -564,7 +564,10 @@ async function queryMaktabahAI(query) {
     refs.forEach((r, idx) => {
       const title = r.title || `Kitab #${r.bkid || ''}`;
       const loc = [r.juz ? `Juz ${r.juz}` : '', r.page ? `Hal. ${r.page}` : ''].filter(Boolean).join(', ');
-      out += `\n${idx + 1}. ${title}${loc ? ` (${loc})` : ''}`;
+      const link = r.bkid
+        ? `https://maktab.my.id/#/read/${r.bkid}${r.pageId != null ? `/${r.pageId}` : ''}`
+        : '';
+      out += `\n${idx + 1}. ${title}${loc ? ` (${loc})` : ''}${link ? `\n   🔗 ${link}` : ''}`;
     });
   }
   return out;
@@ -587,8 +590,11 @@ async function queryMaktabahSearch(query) {
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 140);
+    const link = r.book_id
+      ? `https://maktab.my.id/#/read/${r.book_id}${r.page_id != null ? `/${r.page_id}` : ''}`
+      : '';
     lines.push(
-      `\n*${idx + 1}. ${r.book_name || 'Kitab'}* (Juz ${r.part || 1}, Hal. ${r.page || r.page_id})\n${snippet}...`
+      `\n*${idx + 1}. ${r.book_name || 'Kitab'}* (Juz ${r.part || 1}, Hal. ${r.page || r.page_id})\n${snippet}...${link ? `\n🔗 ${link}` : ''}`
     );
   });
   lines.push(`\nSelengkapnya: https://maktab.my.id/?q=${encodeURIComponent(query)}`);
