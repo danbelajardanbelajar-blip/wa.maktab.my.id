@@ -606,8 +606,14 @@ async function resolveAutoReplyText(rule, { name, waId, body }) {
   let resultText = '';
   if (action === 'maktabah_ai') {
     const q = extractQueryForRule(rule, body);
-    const aiText = await queryMaktabahAI(q);
-    resultText = aiText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+    try {
+      const aiText = await queryMaktabahAI(q);
+      resultText = aiText || (await queryMaktabahSearch(q)) || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+    } catch (aiErr) {
+      console.warn('[AutoReply] Maktabah AI fallback ke Search:', aiErr.message);
+      const searchText = await queryMaktabahSearch(q);
+      resultText = searchText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+    }
   } else if (action === 'maktabah_search') {
     const q = extractQueryForRule(rule, body);
     const searchText = await queryMaktabahSearch(q);
