@@ -212,6 +212,10 @@ app.post(
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+app.get('/scheduler', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'scheduler.html'));
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Message Scheduler — WA Maktab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#eae6df] min-h-screen text-gray-800 flex flex-col">
+
+  <!-- Password Modal (jika APP_PASSWORD aktif) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
+      <h2 class="text-lg font-semibold mb-2">Masuk ke WA Maktab</h2>
+      <p class="text-sm text-gray-500 mb-4">Masukkan password dashboard untuk mengakses scheduler.</p>
+      <input id="authPasswordInput" type="password" placeholder="Password..."
+        class="w-full border rounded-lg px-3 py-2 mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <p id="authError" class="text-xs text-red-600 mb-3 hidden"></p>
+      <button id="authSubmitBtn"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg transition">
+        Masuk
+      </button>
+    </div>
+  </div>
+
+  <datalist id="contactsDatalist"></datalist>
+
+  <!-- Top Header -->
+  <header class="bg-[#f0f2f5] border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/"
+          class="px-3 py-1.5 text-xs font-medium bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg transition">
+          ← Kembali ke Inbox
+        </a>
+        <div>
+          <h1 class="font-semibold text-base leading-tight">Message Scheduler</h1>
+          <p class="text-xs text-gray-500">wa.maktab.my.id • Jadwal &amp; Ripitasi Pesan</p>
+        </div>
+      </div>
+      <div id="statusBadge" class="text-xs text-gray-500">Memeriksa koneksi...</div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left Column: Form Buat Jadwal -->
+    <section class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+      <h2 class="text-base font-semibold mb-1">Buat Jadwal Baru</h2>
+      <p class="text-xs text-gray-500 mb-4">Pilih kontak atau ketik nomor tujuan, atur waktu kirim, dan pilih ripitasi bila perlu.</p>
+
+      <form id="scheduleForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Nomor Tujuan</label>
+          <input id="schedPhone" type="text" list="contactsDatalist" placeholder="Cari nama kontak atau ketik 6281234567890" required
+            class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Waktu Kirim</label>
+          <input id="schedTime" type="datetime-local" required
+            class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Ripitasi (Pengulangan)</label>
+          <select id="schedRepeat"
+            class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="none">Sekali saja (Tidak berulang)</option>
+            <option value="hourly">Per Jam</option>
+            <option value="daily">Per Hari</option>
+            <option value="weekly">Per Minggu</option>
+            <option value="monthly">Per Bulan</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Isi Pesan</label>
+          <textarea id="schedText" rows="5" placeholder="Tulis pesan terjadwal..." required
+            class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <button type="submit" id="schedSubmitBtn"
+          class="w-full py-2.5 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg transition">
+          + Jadwalkan Pesan
+        </button>
+      </form>
+    </section>
+
+    <!-- Right Column: Daftar Jadwal -->
+    <section class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div class="px-5 py-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold">Daftar Jadwal</h2>
+          <p class="text-xs text-gray-500">Klik tombol <strong>View</strong> untuk melihat isi pesan secara penuh</p>
+        </div>
+        <span id="schedCount" class="text-xs font-medium text-gray-600 bg-white px-2.5 py-1 rounded-full border border-gray-200">0 jadwal</span>
+      </div>
+
+      <div id="scheduleList" class="divide-y divide-gray-100">
+        <div class="p-8 text-center text-sm text-gray-400">Memuat daftar jadwal...</div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const state = {
+      password: localStorage.getItem('wa_app_password') || '',
+      contacts: [],
+      expandedIds: new Set(),
+      eventSource: null,
+    };
+
+    const el = {
+      authModal: document.getElementById('authModal'),
+      authPasswordInput: document.getElementById('authPasswordInput'),
+      authError: document.getElementById('authError'),
+      authSubmitBtn: document.getElementById('authSubmitBtn'),
+      statusBadge: document.getElementById('statusBadge'),
+      datalist: document.getElementById('contactsDatalist'),
+      form: document.getElementById('scheduleForm'),
+      phone: document.getElementById('schedPhone'),
+      time: document.getElementById('schedTime'),
+      repeat: document.getElementById('schedRepeat'),
+      text: document.getElementById('schedText'),
+      submitBtn: document.getElementById('schedSubmitBtn'),
+      list: document.getElementById('scheduleList'),
+      count: document.getElementById('schedCount'),
+    };
+
+    function apiHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (state.password) h['x-app-password'] = state.password;
+      return h;
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: { ...apiHeaders(), ...(options.headers || {}) },
+      });
+      if (res.status === 401) {
+        el.authModal.classList.remove('hidden');
+        throw new Error('Unauthorized');
+      }
+      return res;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDateTime(unixSec) {
+      if (!unixSec) return '-';
+      return new Date(unixSec * 1000).toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function scheduleBadge(status) {
+      const map = {
+        pending: 'bg-amber-100 text-amber-800',
+        sent: 'bg-emerald-100 text-emerald-800',
+        failed: 'bg-red-100 text-red-800',
+        cancelled: 'bg-gray-100 text-gray-600',
+      };
+      const labels = {
+        pending: 'Menunggu',
+        sent: 'Terkirim',
+        failed: 'Gagal',
+        cancelled: 'Dibatalkan',
+      };
+      return `<span class="px-2 py-0.5 text-[11px] font-medium rounded-full ${map[status] || 'bg-gray-100'}">${labels[status] || status}</span>`;
+    }
+
+    function repeatBadge(repeatType) {
+      const labels = {
+        hourly: '🔁 Per Jam',
+        daily: '🔁 Per Hari',
+        weekly: '🔁 Per Minggu',
+        monthly: '🔁 Per Bulan',
+      };
+      if (!repeatType || repeatType === 'none') return '';
+      return `<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-sky-100 text-sky-800">${labels[repeatType] || repeatType}</span>`;
+    }
+
+    async function loadContacts() {
+      const res = await apiFetch('/api/contacts');
+      const data = await res.json();
+      state.contacts = data.contacts || [];
+      el.datalist.innerHTML = state.contacts
+        .map((c) => {
+          const label = c.name ? `${c.name} (+${c.wa_id})` : `+${c.wa_id}`;
+          return `<option value="${escapeHtml(c.wa_id)}">${escapeHtml(label)}</option>`;
+        })
+        .join('');
+    }
+
+    function contactDisplay(waId) {
+      const found = state.contacts.find((c) => c.wa_id === waId);
+      return found?.name ? `${found.name} (+${waId})` : `+${waId}`;
+    }
+
+    async function loadSchedules() {
+      const res = await apiFetch('/api/schedules');
+      const data = await res.json();
+      const items = data.schedules || [];
+      el.count.textContent = `${items.length} jadwal`;
+
+      if (items.length === 0) {
+        el.list.innerHTML = '<div class="p-8 text-center text-sm text-gray-400">Belum ada pesan terjadwal</div>';
+        return;
+      }
+
+      el.list.innerHTML = items
+        .map((s) => {
+          const isExpanded = state.expandedIds.has(s.id);
+          return `
+            <div class="p-4 flex items-start justify-between gap-3 hover:bg-gray-50/70 transition">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-medium text-sm text-gray-900">${escapeHtml(contactDisplay(s.wa_id))}</span>
+                  ${scheduleBadge(s.status)}
+                  ${repeatBadge(s.repeat_type)}
+                  <span class="text-xs text-gray-500">• ${formatDateTime(s.scheduled_at)}</span>
+                </div>
+
+                <p id="msg-body-${s.id}" class="text-xs text-gray-700 mt-2 whitespace-pre-wrap break-words ${isExpanded ? '' : 'line-clamp-2'}">${escapeHtml(s.body)}</p>
+
+                <div class="mt-2 flex items-center gap-3 flex-wrap">
+                  <button type="button" data-view-id="${s.id}"
+                    class="view-sched-btn text-[11px] font-medium text-emerald-700 hover:text-emerald-900 hover:underline">
+                    ${isExpanded ? 'Tutup' : 'View'}
+                  </button>
+                  ${s.sent_at && s.repeat_type && s.repeat_type !== 'none'
+                    ? `<span class="text-[11px] text-gray-400">Terakhir kirim: ${formatDateTime(s.sent_at)}</span>`
+                    : ''}
+                </div>
+
+                ${s.error ? `<p class="text-[11px] text-red-600 mt-1">Error: ${escapeHtml(s.error)}</p>` : ''}
+              </div>
+
+              ${s.status === 'pending'
+                ? `<button type="button" data-cancel-id="${s.id}" class="cancel-sched-btn text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 shrink-0">Batalkan</button>`
+                : ''}
+            </div>
+          `;
+        })
+        .join('');
+
+      document.querySelectorAll('.view-sched-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.viewId);
+          const bodyEl = document.getElementById(`msg-body-${id}`);
+          if (!bodyEl) return;
+          if (state.expandedIds.has(id)) {
+            state.expandedIds.delete(id);
+            bodyEl.classList.add('line-clamp-2');
+            btn.textContent = 'View';
+          } else {
+            state.expandedIds.add(id);
+            bodyEl.classList.remove('line-clamp-2');
+            btn.textContent = 'Tutup';
+          }
+        });
+      });
+
+      document.querySelectorAll('.cancel-sched-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await apiFetch(`/api/schedules/${btn.dataset.cancelId}`, { method: 'DELETE' });
+          loadSchedules();
+        });
+      });
+    }
+
+    function connectSSE() {
+      if (state.eventSource) state.eventSource.close();
+      const qs = state.password ? `?password=${encodeURIComponent(state.password)}` : '';
+      const es = new EventSource(`/api/events${qs}`);
+      state.eventSource = es;
+      es.addEventListener('schedule:updated', () => loadSchedules());
+    }
+
+    async function init() {
+      const nowPlus5 = new Date(Date.now() + 5 * 60000);
+      const localIso = new Date(nowPlus5.getTime() - nowPlus5.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+      el.time.value = localIso;
+
+      try {
+        const healthRes = await fetch('/api/health');
+        const health = await healthRes.json();
+        el.statusBadge.innerHTML = health.kirimConfigured
+          ? '<span class="text-emerald-600 font-medium">● Kirimdev Terhubung</span>'
+          : '<span class="text-amber-600 font-medium">● .env Kirimdev Belum Diisi</span>';
+
+        await loadContacts();
+        await loadSchedules();
+        connectSSE();
+      } catch (err) {
+        if (err.message !== 'Unauthorized') console.error(err);
+      }
+    }
+
+    el.form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const scheduledAt = Math.floor(new Date(el.time.value).getTime() / 1000);
+      if (!scheduledAt) return alert('Waktu kirim tidak valid');
+      el.submitBtn.disabled = true;
+      try {
+        const res = await apiFetch('/api/schedules', {
+          method: 'POST',
+          body: JSON.stringify({
+            to: el.phone.value,
+            text: el.text.value,
+            scheduledAt,
+            repeatType: el.repeat.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'Gagal menjadwalkan pesan');
+        el.text.value = '';
+        await loadSchedules();
+      } finally {
+        el.submitBtn.disabled = false;
+      }
+    });
+
+    el.authSubmitBtn.addEventListener('click', async () => {
+      state.password = el.authPasswordInput.value;
+      localStorage.setItem('wa_app_password', state.password);
+      el.authError.classList.add('hidden');
+      try {
+        await loadContacts();
+        await loadSchedules();
+        el.authModal.classList.add('hidden');
+        connectSSE();
+      } catch {
+        el.authError.textContent = 'Password salah';
+        el.authError.classList.remove('hidden');
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
