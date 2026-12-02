@@ -25,6 +25,53 @@
 
   <datalist id="contactsDatalist"></datalist>
 
+  <!-- Edit Jadwal Modal -->
+  <div id="editModal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between">
+        <h2 class="text-base font-semibold">Edit Jadwal Pesan</h2>
+        <button id="closeEditBtn" class="text-gray-500 hover:text-gray-800 text-xl leading-none px-2">&times;</button>
+      </div>
+      <form id="editForm" class="p-5 space-y-4">
+        <input type="hidden" id="editId" />
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Nomor Tujuan</label>
+          <input id="editPhone" type="text" list="contactsDatalist" required
+            class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Waktu Kirim</label>
+            <input id="editTime" type="datetime-local" required
+              class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Ripitasi</label>
+            <select id="editRepeat"
+              class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="none">Sekali saja</option>
+              <option value="hourly">Per Jam</option>
+              <option value="daily">Per Hari</option>
+              <option value="weekly">Per Minggu</option>
+              <option value="monthly">Per Bulan</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Isi Pesan</label>
+          <textarea id="editText" rows="5" required
+            class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelEditBtn" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Batal</button>
+          <button type="submit" id="saveEditBtn" class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Top Header -->
   <header class="bg-[#f0f2f5] border-b border-gray-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
@@ -101,6 +148,28 @@
       <div id="scheduleList" class="divide-y divide-gray-100">
         <div class="p-8 text-center text-sm text-gray-400">Memuat daftar jadwal...</div>
       </div>
+
+      <!-- Pagination Bar -->
+      <div id="paginationBar" class="px-5 py-3 bg-[#f0f2f5] border-t border-gray-200 flex items-center justify-between gap-3 flex-wrap text-xs">
+        <div class="flex items-center gap-2 text-gray-600">
+          <span id="pageInfo">Halaman 1 / 1</span>
+          <select id="pageLimit" class="bg-white border border-gray-300 rounded-md px-2 py-1 text-xs">
+            <option value="10">10 / hal</option>
+            <option value="25">25 / hal</option>
+            <option value="50">50 / hal</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="prevPageBtn" disabled
+            class="px-3 py-1.5 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">
+            ← Sebelumnya
+          </button>
+          <button type="button" id="nextPageBtn" disabled
+            class="px-3 py-1.5 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">
+            Berikutnya →
+          </button>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -109,6 +178,10 @@
     const state = {
       password: localStorage.getItem('wa_app_password') || '',
       contacts: [],
+      schedules: [],
+      page: 1,
+      limit: 10,
+      totalPages: 1,
       expandedIds: new Set(),
       eventSource: null,
     };
@@ -128,6 +201,20 @@
       submitBtn: document.getElementById('schedSubmitBtn'),
       list: document.getElementById('scheduleList'),
       count: document.getElementById('schedCount'),
+      pageInfo: document.getElementById('pageInfo'),
+      pageLimit: document.getElementById('pageLimit'),
+      prevPageBtn: document.getElementById('prevPageBtn'),
+      nextPageBtn: document.getElementById('nextPageBtn'),
+      editModal: document.getElementById('editModal'),
+      editForm: document.getElementById('editForm'),
+      editId: document.getElementById('editId'),
+      editPhone: document.getElementById('editPhone'),
+      editTime: document.getElementById('editTime'),
+      editRepeat: document.getElementById('editRepeat'),
+      editText: document.getElementById('editText'),
+      closeEditBtn: document.getElementById('closeEditBtn'),
+      cancelEditBtn: document.getElementById('cancelEditBtn'),
+      saveEditBtn: document.getElementById('saveEditBtn'),
     };
 
     function apiHeaders() {
@@ -211,11 +298,23 @@
       return found?.name ? `${found.name} (+${waId})` : `+${waId}`;
     }
 
+    function toLocalDatetimeInput(unixSec) {
+      const d = new Date(unixSec * 1000);
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+
     async function loadSchedules() {
-      const res = await apiFetch('/api/schedules');
+      const res = await apiFetch(`/api/schedules?page=${state.page}&limit=${state.limit}`);
       const data = await res.json();
       const items = data.schedules || [];
-      el.count.textContent = `${items.length} jadwal`;
+      state.schedules = items;
+      state.page = data.page || 1;
+      state.totalPages = data.totalPages || 1;
+
+      el.count.textContent = `${data.total || 0} jadwal`;
+      el.pageInfo.textContent = `Halaman ${state.page} / ${state.totalPages}`;
+      el.prevPageBtn.disabled = state.page <= 1;
+      el.nextPageBtn.disabled = state.page >= state.totalPages;
 
       if (items.length === 0) {
         el.list.innerHTML = '<div class="p-8 text-center text-sm text-gray-400">Belum ada pesan terjadwal</div>';
@@ -250,9 +349,16 @@
                 ${s.error ? `<p class="text-[11px] text-red-600 mt-1">Error: ${escapeHtml(s.error)}</p>` : ''}
               </div>
 
-              ${s.status === 'pending'
-                ? `<button type="button" data-cancel-id="${s.id}" class="cancel-sched-btn text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 shrink-0">Batalkan</button>`
-                : ''}
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-edit-id="${s.id}"
+                  class="edit-sched-btn text-xs text-sky-700 hover:bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">
+                  Edit
+                </button>
+                <button type="button" data-delete-id="${s.id}"
+                  class="delete-sched-btn text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg border border-red-200">
+                  Hapus
+                </button>
+              </div>
             </div>
           `;
         })
@@ -275,13 +381,77 @@
         });
       });
 
-      document.querySelectorAll('.cancel-sched-btn').forEach((btn) => {
+      document.querySelectorAll('.edit-sched-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.editId);
+          const item = state.schedules.find((x) => x.id === id);
+          if (!item) return;
+          el.editId.value = item.id;
+          el.editPhone.value = item.wa_id;
+          el.editTime.value = toLocalDatetimeInput(item.scheduled_at);
+          el.editRepeat.value = item.repeat_type || 'none';
+          el.editText.value = item.body;
+          el.editModal.classList.remove('hidden');
+        });
+      });
+
+      document.querySelectorAll('.delete-sched-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          await apiFetch(`/api/schedules/${btn.dataset.cancelId}`, { method: 'DELETE' });
+          if (!confirm('Hapus jadwal pesan ini?')) return;
+          await apiFetch(`/api/schedules/${btn.dataset.deleteId}`, { method: 'DELETE' });
           loadSchedules();
         });
       });
     }
+
+    el.prevPageBtn.addEventListener('click', () => {
+      if (state.page > 1) {
+        state.page--;
+        loadSchedules();
+      }
+    });
+
+    el.nextPageBtn.addEventListener('click', () => {
+      if (state.page < state.totalPages) {
+        state.page++;
+        loadSchedules();
+      }
+    });
+
+    el.pageLimit.addEventListener('change', () => {
+      state.limit = Number(el.pageLimit.value) || 10;
+      state.page = 1;
+      loadSchedules();
+    });
+
+    const closeEditModal = () => el.editModal.classList.add('hidden');
+    el.closeEditBtn.addEventListener('click', closeEditModal);
+    el.cancelEditBtn.addEventListener('click', closeEditModal);
+
+    el.editForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = Number(el.editId.value);
+      const scheduledAt = Math.floor(new Date(el.editTime.value).getTime() / 1000);
+      if (!scheduledAt) return alert('Waktu kirim tidak valid');
+      el.saveEditBtn.disabled = true;
+      try {
+        const res = await apiFetch(`/api/schedules/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            to: el.editPhone.value,
+            text: el.editText.value,
+            scheduledAt,
+            repeatType: el.editRepeat.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'Gagal menyimpan perubahan');
+        closeEditModal();
+        await loadSchedules();
+      } finally {
+        el.saveEditBtn.disabled = false;
+      }
+    });
 
     function connectSSE() {
       if (state.eventSource) state.eventSource.close();

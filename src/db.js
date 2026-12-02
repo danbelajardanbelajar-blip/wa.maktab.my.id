@@ -104,7 +104,11 @@ const stmtListSchedules = db.prepare(`
   SELECT id, wa_id, body, scheduled_at, repeat_type, status, error, created_at, sent_at
   FROM scheduled_messages
   ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, scheduled_at ASC, id DESC
-  LIMIT 100
+  LIMIT @limit OFFSET @offset
+`);
+
+const stmtCountSchedules = db.prepare(`
+  SELECT COUNT(*) AS total FROM scheduled_messages
 `);
 
 const stmtGetDueSchedules = db.prepare(`
@@ -128,6 +132,16 @@ const stmtMarkScheduleFailed = db.prepare(`
 
 const stmtCancelSchedule = db.prepare(`
   UPDATE scheduled_messages SET status = 'cancelled' WHERE id = ? AND status = 'pending'
+`);
+
+const stmtUpdateSchedule = db.prepare(`
+  UPDATE scheduled_messages
+  SET wa_id = @waId, body = @body, scheduled_at = @scheduledAt, repeat_type = @repeatType, status = 'pending', error = NULL
+  WHERE id = @id
+`);
+
+const stmtDeleteSchedule = db.prepare(`
+  DELETE FROM scheduled_messages WHERE id = ?
 `);
 
 const stmtImportContact = db.prepare(`
@@ -204,8 +218,15 @@ export function createSchedule({ waId, body, scheduledAt, repeatType = 'none' })
   };
 }
 
-export function listSchedules() {
-  return stmtListSchedules.all();
+export function listSchedules({ page = 1, limit = 10 } = {}) {
+  const safeLimit = Math.max(1, Math.min(50, Number(limit) || 10));
+  const safePage = Math.max(1, Number(page) || 1);
+  const total = Number(stmtCountSchedules.get()?.total || 0);
+  const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+  const clampedPage = Math.min(safePage, totalPages);
+  const offset = (clampedPage - 1) * safeLimit;
+  const schedules = stmtListSchedules.all({ limit: safeLimit, offset });
+  return { schedules, total, page: clampedPage, limit: safeLimit, totalPages };
 }
 
 export function getDueSchedules(nowSec = Math.floor(Date.now() / 1000)) {
@@ -230,6 +251,16 @@ export function markScheduleFailed(id, error) {
 
 export function cancelSchedule(id) {
   const res = stmtCancelSchedule.run(id);
+  return res.changes > 0;
+}
+
+export function updateSchedule(id, { waId, body, scheduledAt, repeatType = 'none' }) {
+  const res = stmtUpdateSchedule.run({ id, waId, body, scheduledAt, repeatType });
+  return res.changes > 0;
+}
+
+export function deleteSchedule(id) {
+  const res = stmtDeleteSchedule.run(id);
   return res.changes > 0;
 }
 

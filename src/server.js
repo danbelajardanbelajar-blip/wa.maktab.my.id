@@ -7,6 +7,7 @@ import { verifyWebhookSignature } from '@kirimdev/sdk/webhooks';
 import {
   cancelSchedule,
   createSchedule,
+  deleteSchedule,
   getDueSchedules,
   getMessages,
   importContacts,
@@ -18,6 +19,7 @@ import {
   markScheduleSent,
   rescheduleNext,
   updateMessageStatus,
+  updateSchedule,
   upsertContact,
 } from './db.js';
 
@@ -341,8 +343,8 @@ app.post('/api/messages/send', requireAuth, async (req, res) => {
 });
 
 // --- Message Scheduler API ---
-app.get('/api/schedules', requireAuth, (_req, res) => {
-  res.json({ schedules: listSchedules() });
+app.get('/api/schedules', requireAuth, (req, res) => {
+  res.json(listSchedules({ page: req.query.page, limit: req.query.limit }));
 });
 
 const VALID_REPEAT_TYPES = new Set(['none', 'hourly', 'daily', 'weekly', 'monthly']);
@@ -364,28 +366,54 @@ function computeNextSchedule(baseUnixSec, repeatType) {
   return Math.floor(d.getTime() / 1000);
 }
 
+function parseScheduleInput(body) {
+  const to = normalizePhone(body?.to);
+  const text = String(body?.text || '').trim();
+  const scheduledAt = Number(body?.scheduledAt);
+  const repeatType = String(body?.repeatType || 'none');
+
+  if (!to || !text) return { error: 'Nomor tujuan dan pesan wajib diisi' };
+  if (!Number.isFinite(scheduledAt) || scheduledAt <= 0) return { error: 'Waktu jadwal tidak valid' };
+  if (!VALID_REPEAT_TYPES.has(repeatType)) return { error: 'Tipe ripitasi tidak valid' };
+  return { to, text, scheduledAt, repeatType };
+}
+
 app.post('/api/schedules', requireAuth, (req, res) => {
-  const to = normalizePhone(req.body?.to);
-  const text = String(req.body?.text || '').trim();
-  const scheduledAt = Number(req.body?.scheduledAt);
-  const repeatType = String(req.body?.repeatType || 'none');
+  const parsed = parseScheduleInput(req.body);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
 
-  if (!to || !text) {
-    return res.status(400).json({ error: 'Nomor tujuan dan pesan wajib diisi' });
-  }
-  if (!Number.isFinite(scheduledAt) || scheduledAt <= 0) {
-    return res.status(400).json({ error: 'Waktu jadwal tidak valid' });
-  }
-  if (!VALID_REPEAT_TYPES.has(repeatType)) {
-    return res.status(400).json({ error: 'Tipe ripitasi tidak valid' });
-  }
-
-  const schedule = createSchedule({ waId: to, body: text, scheduledAt, repeatType });
+  const schedule = createSchedule({
+    waId: parsed.to,
+    body: parsed.text,
+    scheduledAt: parsed.scheduledAt,
+    repeatType: parsed.repeatType,
+  });
   broadcast('schedule:updated', schedule);
   return res.status(201).json({ ok: true, schedule });
 });
 
-app.delete('/api/schedules/:id', requireAuth, (req, res) => {
+app.put('/api/schedules/:id', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID jadwal tidak valid' });
+  }
+  const parsed = parseScheduleInput(req.body);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+
+  const updated = updateSchedule(id, {
+    waId: parsed.to,
+    body: parsed.text,
+    scheduledAt: parsed.scheduledAt,
+    repeatType: parsed.repeatType,
+  });
+  if (!updated) {
+    return res.status(404).json({ error: 'Jadwal tidak ditemukan' });
+  }
+  broadcast('schedule:updated', { id, status: 'pending' });
+  return res.json({ ok: true });
+});
+
+app.post('/api/schedules/:id/cancel', requireAuth, (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'ID jadwal tidak valid' });
@@ -395,6 +423,19 @@ app.delete('/api/schedules/:id', requireAuth, (req, res) => {
     return res.status(404).json({ error: 'Jadwal tidak ditemukan atau sudah diproses' });
   }
   broadcast('schedule:updated', { id, status: 'cancelled' });
+  return res.json({ ok: true });
+});
+
+app.delete('/api/schedules/:id', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID jadwal tidak valid' });
+  }
+  const deleted = deleteSchedule(id);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Jadwal tidak ditemukan' });
+  }
+  broadcast('schedule:updated', { id, deleted: true });
   return res.json({ ok: true });
 });
 
