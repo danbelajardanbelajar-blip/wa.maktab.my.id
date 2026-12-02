@@ -603,17 +603,24 @@ function renderReplyTemplate(template, { name, waId }) {
 
 async function resolveAutoReplyText(rule, { name, waId, body }) {
   const action = rule.action_type || 'static';
+  let resultText = '';
   if (action === 'maktabah_ai') {
     const q = extractQueryForRule(rule, body);
     const aiText = await queryMaktabahAI(q);
-    return aiText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
-  }
-  if (action === 'maktabah_search') {
+    resultText = aiText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+  } else if (action === 'maktabah_search') {
     const q = extractQueryForRule(rule, body);
     const searchText = await queryMaktabahSearch(q);
-    return searchText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan hasil untuk "${q}" di maktab.my.id.`, { name, waId });
+    resultText = searchText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan hasil untuk "${q}" di maktab.my.id.`, { name, waId });
+  } else {
+    resultText = renderReplyTemplate(rule.reply_text, { name, waId });
   }
-  return renderReplyTemplate(rule.reply_text, { name, waId });
+
+  // Batas aman pesan teks WhatsApp Cloud API adalah 4096 karakter
+  if (resultText.length > 3900) {
+    resultText = resultText.slice(0, 3900) + '\n\n...(selengkapnya di https://maktab.my.id)';
+  }
+  return resultText;
 }
 
 async function tryAutoReply({ waId, name, body }) {
