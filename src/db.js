@@ -68,6 +68,13 @@ db.exec(`
     last_replied_at INTEGER NOT NULL,
     PRIMARY KEY (rule_id, wa_id)
   );
+
+  CREATE TABLE IF NOT EXISTS search_sessions (
+    wa_id TEXT PRIMARY KEY,
+    action_type TEXT NOT NULL,
+    query TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
 `);
 
 const schedCols = db.prepare('PRAGMA table_info(scheduled_messages)').all();
@@ -215,6 +222,19 @@ const stmtUpsertAutoReplyLog = db.prepare(`
   INSERT INTO auto_reply_logs (rule_id, wa_id, last_replied_at)
   VALUES (@ruleId, @waId, @nowSec)
   ON CONFLICT(rule_id, wa_id) DO UPDATE SET last_replied_at = @nowSec
+`);
+
+const stmtUpsertSearchSession = db.prepare(`
+  INSERT INTO search_sessions (wa_id, action_type, query, updated_at)
+  VALUES (@waId, @actionType, @query, @updatedAt)
+  ON CONFLICT(wa_id) DO UPDATE SET
+    action_type = @actionType,
+    query = @query,
+    updated_at = @updatedAt
+`);
+
+const stmtGetSearchSession = db.prepare(`
+  SELECT wa_id, action_type, query, updated_at FROM search_sessions WHERE wa_id = ?
 `);
 
 const stmtImportContact = db.prepare(`
@@ -439,4 +459,21 @@ export function recordAutoReplyHit(ruleId, waId) {
   const nowSec = Math.floor(Date.now() / 1000);
   stmtRecordAutoReplyHit.run(ruleId);
   stmtUpsertAutoReplyLog.run({ ruleId, waId, nowSec });
+}
+
+export function saveSearchSession({ waId, actionType, query }) {
+  stmtUpsertSearchSession.run({
+    waId,
+    actionType,
+    query,
+    updatedAt: Math.floor(Date.now() / 1000),
+  });
+}
+
+export function getSearchSession(waId) {
+  const row = stmtGetSearchSession.get(waId);
+  if (!row) return null;
+  // Sesi berlaku 24 jam
+  if (Math.floor(Date.now() / 1000) - row.updated_at > 86400) return null;
+  return row;
 }

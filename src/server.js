@@ -13,6 +13,7 @@ import {
   deleteSchedule,
   getDueSchedules,
   getMessages,
+  getSearchSession,
   importContacts,
   insertMessage,
   listActiveAutoReplies,
@@ -24,6 +25,7 @@ import {
   markScheduleSent,
   recordAutoReplyHit,
   rescheduleNext,
+  saveSearchSession,
   toggleAutoReply,
   updateAutoReply,
   updateMessageStatus,
@@ -573,8 +575,17 @@ async function queryMaktabahAI(query) {
   return out;
 }
 
-async function queryMaktabahSearch(query) {
-  const url = `${MAKTABAH_API_URL}/api/search?q=${encodeURIComponent(query)}&limit=5`;
+function formatPaginationFooter(page, total, limit = 5) {
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  if (page < totalPages) {
+    return `\n📄 Halaman ${page}/${totalPages} — ketik angka *${page + 1}* (atau angka halaman lain) untuk lanjut.`;
+  }
+  return `\n📄 Halaman ${page}/${totalPages} (halaman terakhir).`;
+}
+
+async function queryMaktabahSearch(query, page = 1) {
+  const limit = 5;
+  const url = `${MAKTABAH_API_URL}/api/search?q=${encodeURIComponent(query)}&limit=${limit}&page=${page}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   const data = await res.json();
   if (!res.ok) {
@@ -583,7 +594,9 @@ async function queryMaktabahSearch(query) {
   const results = Array.isArray(data?.results) ? data.results : [];
   if (results.length === 0) return '';
 
-  const lines = [`🔍 *Hasil Pencarian "${query}"* (${data.total || results.length} temuan):`];
+  const total = Number(data.total || results.length);
+  const startNum = (page - 1) * limit;
+  const lines = [`🔍 *Hasil Pencarian "${query}"* (${total} temuan):`];
   results.forEach((r, idx) => {
     const snippet = String(r.snippet || '')
       .replace(/<[^>]+>/g, '')
@@ -594,15 +607,17 @@ async function queryMaktabahSearch(query) {
       ? `https://maktab.my.id/#/read/${r.book_id}${r.page_id != null ? `/${r.page_id}` : ''}`
       : '';
     lines.push(
-      `\n*${idx + 1}. ${r.book_name || 'Kitab'}* (Juz ${r.part || 1}, Hal. ${r.page || r.page_id})\n${snippet}...${link ? `\n🔗 ${link}` : ''}`
+      `\n*${startNum + idx + 1}. ${r.book_name || 'Kitab'}* (Juz ${r.part || 1}, Hal. ${r.page || r.page_id})\n${snippet}...${link ? `\n🔗 ${link}` : ''}`
     );
   });
-  lines.push(`\nSelengkapnya: https://maktab.my.id/?q=${encodeURIComponent(query)}`);
+  lines.push(formatPaginationFooter(page, total, limit));
+  lines.push(`Selengkapnya: https://maktab.my.id/?q=${encodeURIComponent(query)}`);
   return lines.join('\n');
 }
 
-async function queryMaktabahTitles(query) {
-  const url = `${MAKTABAH_API_URL}/api/search_titles?q=${encodeURIComponent(query)}&limit=5`;
+async function queryMaktabahTitles(query, page = 1) {
+  const limit = 5;
+  const url = `${MAKTABAH_API_URL}/api/search_titles?q=${encodeURIComponent(query)}&limit=${limit}&page=${page}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   const data = await res.json();
   if (!res.ok) {
@@ -611,42 +626,48 @@ async function queryMaktabahTitles(query) {
   const items = Array.isArray(data?.data) ? data.data : [];
   if (items.length === 0) return '';
 
-  const lines = [`📚 *Hasil Judul Kitab "${query}"* (${data.total || items.length} kitab):`];
+  const total = Number(data.total || items.length);
+  const startNum = (page - 1) * limit;
+  const lines = [`📚 *Hasil Judul Kitab "${query}"* (${total} kitab):`];
   items.forEach((b, idx) => {
     const meta = [b.author_name, b.category_name].filter(Boolean).join(' • ');
     const link = b.bkid ? `https://maktab.my.id/#/read/${b.bkid}` : '';
     lines.push(
-      `\n*${idx + 1}. ${b.bk || 'Kitab'}*${meta ? `\n${meta}` : ''}${link ? `\n🔗 ${link}` : ''}`
+      `\n*${startNum + idx + 1}. ${b.bk || 'Kitab'}*${meta ? `\n${meta}` : ''}${link ? `\n🔗 ${link}` : ''}`
     );
   });
+  lines.push(formatPaginationFooter(page, total, limit));
   return lines.join('\n');
 }
 
-async function queryMaktabahPdf(query) {
+async function queryMaktabahPdf(query, page = 1) {
+  const limit = 5;
   const [schRes, arcRes] = await Promise.allSettled([
     fetch(`${MAKTABAH_API_URL}/api/search_scholarium?q=${encodeURIComponent(query)}`, {
       signal: AbortSignal.timeout(15000),
     }).then((r) => (r.ok ? r.json() : null)),
-    fetch(`${MAKTABAH_API_URL}/api/search_archive?q=${encodeURIComponent(query)}`, {
+    fetch(`${MAKTABAH_API_URL}/api/search_archive?q=${encodeURIComponent(query)}&page=${page}`, {
       signal: AbortSignal.timeout(15000),
     }).then((r) => (r.ok ? r.json() : null)),
   ]);
 
   const combined = [];
-  const schData = schRes.status === 'fulfilled' ? schRes.value : null;
-  const schItems = Array.isArray(schData?.results)
-    ? schData.results
-    : Array.isArray(schData)
-      ? schData
-      : [];
-  for (const s of schItems) {
-    if (s?.link) {
-      combined.push({
-        title: s.name || s.title || 'PDF Scholarium',
-        source: 'Scholarium',
-        meta: '',
-        link: s.link,
-      });
+  if (page === 1) {
+    const schData = schRes.status === 'fulfilled' ? schRes.value : null;
+    const schItems = Array.isArray(schData?.results)
+      ? schData.results
+      : Array.isArray(schData)
+        ? schData
+        : [];
+    for (const s of schItems) {
+      if (s?.link) {
+        combined.push({
+          title: s.name || s.title || 'PDF Scholarium',
+          source: 'Scholarium',
+          meta: '',
+          link: s.link,
+        });
+      }
     }
   }
 
@@ -665,14 +686,18 @@ async function queryMaktabahPdf(query) {
     }
   }
 
-  if (combined.length === 0) return '';
+  const offset = (page - 1) * limit;
+  const pageItems = combined.length > limit ? combined.slice(offset, offset + limit) : (page === 1 ? combined.slice(0, limit) : combined.slice(offset, offset + limit));
+  if (pageItems.length === 0) return '';
+
   const totalFound = arcData?.response?.numFound || combined.length;
   const lines = [`📄 *Hasil Pencarian PDF "${query}"* (${totalFound} temuan):`];
-  combined.slice(0, 5).forEach((p, idx) => {
+  pageItems.forEach((p, idx) => {
     lines.push(
-      `\n*${idx + 1}. ${p.title}* [${p.source}]${p.meta ? `\n${p.meta}` : ''}\n🔗 ${p.link}`
+      `\n*${offset + idx + 1}. ${p.title}* [${p.source}]${p.meta ? `\n${p.meta}` : ''}\n🔗 ${p.link}`
     );
   });
+  lines.push(formatPaginationFooter(page, totalFound, limit));
   return lines.join('\n');
 }
 
@@ -697,15 +722,18 @@ async function resolveAutoReplyText(rule, { name, waId, body }) {
     }
   } else if (action === 'maktabah_search') {
     const q = extractQueryForRule(rule, body);
-    const searchText = await queryMaktabahSearch(q);
+    const searchText = await queryMaktabahSearch(q, 1);
+    if (searchText && waId) saveSearchSession({ waId, actionType: 'maktabah_search', query: q });
     resultText = searchText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan hasil untuk "${q}" di maktab.my.id.`, { name, waId });
   } else if (action === 'maktabah_title') {
     const q = extractQueryForRule(rule, body);
-    const titleText = await queryMaktabahTitles(q);
+    const titleText = await queryMaktabahTitles(q, 1);
+    if (titleText && waId) saveSearchSession({ waId, actionType: 'maktabah_title', query: q });
     resultText = titleText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan judul kitab untuk "${q}" di maktab.my.id.`, { name, waId });
   } else if (action === 'maktabah_pdf') {
     const q = extractQueryForRule(rule, body);
-    const pdfText = await queryMaktabahPdf(q);
+    const pdfText = await queryMaktabahPdf(q, 1);
+    if (pdfText && waId) saveSearchSession({ waId, actionType: 'maktabah_pdf', query: q });
     resultText = pdfText || renderReplyTemplate(rule.reply_text || `Tidak ditemukan file PDF untuk "${q}".`, { name, waId });
   } else {
     resultText = renderReplyTemplate(rule.reply_text, { name, waId });
@@ -718,9 +746,41 @@ async function resolveAutoReplyText(rule, { name, waId, body }) {
   return resultText;
 }
 
+async function resolveNumericPagination(waId, body) {
+  const trimmed = String(body || '').trim();
+  if (!/^\d{1,3}$/.test(trimmed)) return null;
+  const page = Number(trimmed);
+  if (page < 1) return null;
+
+  const session = getSearchSession(waId);
+  if (!session) return null;
+
+  let text = '';
+  if (session.action_type === 'maktabah_search') {
+    text = await queryMaktabahSearch(session.query, page);
+  } else if (session.action_type === 'maktabah_title') {
+    text = await queryMaktabahTitles(session.query, page);
+  } else if (session.action_type === 'maktabah_pdf') {
+    text = await queryMaktabahPdf(session.query, page);
+  } else {
+    return null;
+  }
+
+  return {
+    session,
+    replyText: text || `Tidak ada hasil lagi untuk "${session.query}" pada halaman ${page}.`,
+  };
+}
+
 async function tryAutoReply({ waId, name, body }) {
   if (!kirim || !body) return;
   try {
+    const paged = await resolveNumericPagination(waId, body);
+    if (paged) {
+      await sendWhatsAppText(waId, paged.replyText);
+      return;
+    }
+
     const rules = listActiveAutoReplies();
     const matched = matchAutoReplyRule(rules, body);
     if (!matched) return;
@@ -807,12 +867,23 @@ app.delete('/api/autoreplies/:id', requireAuth, (req, res) => {
 app.post('/api/autoreplies/test', requireAuth, async (req, res) => {
   const text = String(req.body?.text || '').trim();
   const name = String(req.body?.name || 'Budi').trim();
+  const waId = '6281234567890';
   if (!text) return res.status(400).json({ error: 'Pesan simulasi wajib diisi' });
-  const rules = listActiveAutoReplies();
-  const matched = matchAutoReplyRule(rules, text);
-  if (!matched) return res.json({ matched: null, previewReply: null });
+
   try {
-    const previewReply = await resolveAutoReplyText(matched, { name, waId: '6281234567890', body: text });
+    const paged = await resolveNumericPagination(waId, text);
+    if (paged) {
+      return res.json({
+        matched: { name: `Paginasi (${paged.session.query})`, match_type: 'pagination', action_type: paged.session.action_type },
+        previewReply: paged.replyText,
+      });
+    }
+
+    const rules = listActiveAutoReplies();
+    const matched = matchAutoReplyRule(rules, text);
+    if (!matched) return res.json({ matched: null, previewReply: null });
+
+    const previewReply = await resolveAutoReplyText(matched, { name, waId, body: text });
     return res.json({ matched, previewReply });
   } catch (err) {
     return res.status(502).json({ error: err.message });
