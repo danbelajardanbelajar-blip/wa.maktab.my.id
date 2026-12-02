@@ -1,0 +1,728 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-02 23:52:34 +07:00",
+  "title": "Wajibkan sesi operator WA Maktab",
+  "baseCommit": "b6de9647c1e0a36db0a33f91dd0649e5f241581d",
+  "checks": "Sintaks JavaScript backend dan ketiga dashboard lulus. Dua uji integrasi lulus untuk akses anonim, password salah, cookie Secure/HttpOnly, Origin, live stream, logout, dan webhook. git diff --check lulus.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file. Waktu setiap edit terdahulu tidak direkonstruksi.",
+  "records": [
+    {
+      "file": ".env.example",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:50:47 +07:00",
+      "stagedSha256": "61cacfa96bec3cb942a37e7c7099a12b6197020f9a55e201a378ae5502e06de5",
+      "diffSha256": "23b22092c37943fb44c26ae43c9e389856ba32caecd9f15228702fc60ebdf025",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 1,
+            "count": 0
+          },
+          "after": {
+            "line": 2,
+            "count": 1
+          },
+          "section": "PORT=3000"
+        },
+        {
+          "before": {
+            "line": 8,
+            "count": 1
+          },
+          "after": {
+            "line": 9,
+            "count": 1
+          },
+          "section": "KIRIM_WEBHOOK_SECRET=whsec_xxx"
+        }
+      ]
+    },
+    {
+      "file": "public/autoreply.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:51:21 +07:00",
+      "stagedSha256": "3f70d3073fd45471dbf7238864b1281b3d3a8edf94cedc2e707bc7d1485e3cc6",
+      "diffSha256": "f50c0e1e24aea62f068a27a1ed5b58823c82c3c5a028bd81e3de80e5f018e501",
+      "symbols": [
+        "state",
+        "el",
+        "escapeHtml",
+        "matchBadge",
+        "labels",
+        "cls",
+        "actionBadge",
+        "syncKeywordVisibility",
+        "isFallback",
+        "action",
+        "isStatic",
+        "resetForm",
+        "loadRules",
+        "res",
+        "data",
+        "rules",
+        "isExpanded",
+        "active",
+        "id",
+        "bodyEl",
+        "r",
+        "connectSSE",
+        "es",
+        "init",
+        "healthRes",
+        "health",
+        "v",
+        "payload",
+        "text"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 223,
+            "count": 0
+          },
+          "after": {
+            "line": 224,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 226,
+            "count": 1
+          },
+          "after": {
+            "line": 226,
+            "count": 0
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 262,
+            "count": 17
+          },
+          "after": {
+            "line": 262,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 471,
+            "count": 2
+          },
+          "after": {
+            "line": 461,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 586,
+            "count": 13
+          },
+          "after": {
+            "line": 574,
+            "count": 0
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "public/dashboard-auth.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-02 23:51:20 +07:00",
+      "stagedSha256": "7052527a52e0f0bb4a8437fc70364297ee49ff647584a19e43a3376aa0b275c7",
+      "diffSha256": "8f3f2178ddeeb83dc8e0775eed3c7016756b347a5ab86a3ad0f07164545e030f",
+      "symbols": [
+        "createDashboardAuth",
+        "apiFetch",
+        "response",
+        "login",
+        "data",
+        "logout"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 60
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:51:49 +07:00",
+      "stagedSha256": "c68b9161be4061305d177fd871a97511fb041498e2e046303f584f9064b63a46",
+      "diffSha256": "43ff2014143c5c1175396833de146eaa6e19d104f3a608ef8d0f7290012f7d06",
+      "symbols": [
+        "state",
+        "el",
+        "formatTime",
+        "d",
+        "escapeHtml",
+        "statusTick",
+        "renderConversations",
+        "q",
+        "filtered",
+        "name",
+        "phone",
+        "active",
+        "display",
+        "initials",
+        "renderMessages",
+        "isOut",
+        "loadConversations",
+        "requestId",
+        "res",
+        "data",
+        "selectContact",
+        "contact",
+        "history",
+        "ids",
+        "showNewMessage",
+        "refreshConversations",
+        "connectSSE",
+        "es",
+        "st",
+        "target",
+        "init",
+        "healthRes",
+        "health",
+        "draftPhone",
+        "digits",
+        "closeNewChat",
+        "searchNewChatContacts",
+        "query",
+        "button",
+        "text",
+        "impEl",
+        "parseCSV",
+        "rows",
+        "ch",
+        "normalizeWaPhone",
+        "extractGoogleContacts",
+        "headers",
+        "lowerHeaders",
+        "idxName",
+        "idxFirst",
+        "idxMid",
+        "idxLast",
+        "idxOrg",
+        "phoneIndices",
+        "result",
+        "seen",
+        "cols",
+        "rawCell",
+        "openImportModal",
+        "closeImportModal",
+        "file"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 25,
+            "count": 1
+          },
+          "after": {
+            "line": 25,
+            "count": 2
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 27,
+            "count": 1
+          },
+          "after": {
+            "line": 28,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 125,
+            "count": 0
+          },
+          "after": {
+            "line": 127,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 209,
+            "count": 0
+          },
+          "after": {
+            "line": 212,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 217,
+            "count": 1
+          },
+          "after": {
+            "line": 219,
+            "count": 0
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 250,
+            "count": 5
+          },
+          "after": {
+            "line": 252,
+            "count": 7
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 256,
+            "count": 11
+          },
+          "after": {
+            "line": 260,
+            "count": 3
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 417,
+            "count": 2
+          },
+          "after": {
+            "line": 413,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 567,
+            "count": 13
+          },
+          "after": {
+            "line": 561,
+            "count": 0
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "public/scheduler.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:51:21 +07:00",
+      "stagedSha256": "eec3e557d011be89ee49d3ccf8e817e669ad1de33e1a7eca664d07ff6bad62bc",
+      "diffSha256": "80c5f5401f456049c94606ca123bcd34b8de3eb6747d89c3a2fb5f59dde3d5c4",
+      "symbols": [
+        "state",
+        "el",
+        "escapeHtml",
+        "formatDateTime",
+        "scheduleBadge",
+        "map",
+        "labels",
+        "repeatBadge",
+        "loadContacts",
+        "res",
+        "data",
+        "label",
+        "contactDisplay",
+        "found",
+        "toLocalDatetimeInput",
+        "d",
+        "loadSchedules",
+        "items",
+        "isExpanded",
+        "id",
+        "bodyEl",
+        "item",
+        "closeEditModal",
+        "scheduledAt",
+        "connectSSE",
+        "es",
+        "init",
+        "nowPlus5",
+        "localIso",
+        "healthRes",
+        "health"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 223,
+            "count": 0
+          },
+          "after": {
+            "line": 224,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 226,
+            "count": 1
+          },
+          "after": {
+            "line": 226,
+            "count": 0
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 267,
+            "count": 17
+          },
+          "after": {
+            "line": 267,
+            "count": 8
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 505,
+            "count": 2
+          },
+          "after": {
+            "line": 496,
+            "count": 1
+          },
+          "section": "module/file"
+        },
+        {
+          "before": {
+            "line": 557,
+            "count": 14
+          },
+          "after": {
+            "line": 546,
+            "count": 0
+          },
+          "section": "module/file"
+        }
+      ]
+    },
+    {
+      "file": "src/server.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-02 23:51:49 +07:00",
+      "stagedSha256": "765fe45ff4ab058819a3cd6a916575d3356637397f7af4882c441f95c64954b3",
+      "diffSha256": "2319645071de6d25207f0583b1af53b3efe9437888404bb8e706d36670a63482",
+      "symbols": [
+        "__dirname",
+        "app",
+        "PORT",
+        "KIRIM_API_KEY",
+        "KIRIM_PHONE_NUMBER_ID",
+        "KIRIM_WEBHOOK_SECRET",
+        "APP_PASSWORD",
+        "isKirimConfigured",
+        "kirim",
+        "sseClients",
+        "broadcast",
+        "payload",
+        "extractMessageBody",
+        "normalizePhone",
+        "sessionCookie",
+        "sessionLifetime",
+        "dashboardSessions",
+        "loginAttempts",
+        "passwordDigest",
+        "sameOrigin",
+        "sessionToken",
+        "requireAuth",
+        "session",
+        "rawBody",
+        "hasRealSecret",
+        "sigHeader",
+        "entries",
+        "changes",
+        "value",
+        "contactsMap",
+        "waId",
+        "timestamp",
+        "body",
+        "name",
+        "inserted",
+        "updated",
+        "now",
+        "attempt",
+        "provided",
+        "previous",
+        "token",
+        "expiry",
+        "query",
+        "phone",
+        "rawList",
+        "normalized",
+        "seen",
+        "imported",
+        "sendWhatsAppText",
+        "result",
+        "waMessageId",
+        "to",
+        "text",
+        "VALID_REPEAT_TYPES",
+        "computeNextSchedule",
+        "nowSec",
+        "d",
+        "advance",
+        "parseScheduleInput",
+        "scheduledAt",
+        "repeatType",
+        "parsed",
+        "schedule",
+        "id",
+        "cancelled",
+        "deleted",
+        "processScheduledMessages",
+        "due",
+        "nextScheduledAt",
+        "MAKTABAH_API_URL",
+        "VALID_MATCH_TYPES",
+        "VALID_ACTION_TYPES",
+        "matchAutoReplyRule",
+        "rawKw",
+        "re",
+        "keywords",
+        "extractQueryForRule",
+        "raw",
+        "lower",
+        "stripped",
+        "createConcurrencyLimiter",
+        "queue",
+        "next",
+        "err",
+        "aiLimiter",
+        "searchLimiter",
+        "STOPWORDS_ID",
+        "extractShortKeywords",
+        "words",
+        "queryMaktabahAI",
+        "res",
+        "data",
+        "refs",
+        "title",
+        "loc",
+        "link",
+        "formatPaginationFooter",
+        "totalPages",
+        "queryMaktabahSearch",
+        "limit",
+        "url",
+        "results",
+        "total",
+        "startNum",
+        "lines",
+        "snippet",
+        "queryMaktabahTitles",
+        "items",
+        "meta",
+        "queryMaktabahPdf",
+        "combined",
+        "schData",
+        "schItems",
+        "arcData",
+        "arcDocs",
+        "creator",
+        "year",
+        "offset",
+        "pageItems",
+        "totalFound",
+        "renderReplyTemplate",
+        "resolveAutoReplyText",
+        "action",
+        "q",
+        "aiText",
+        "isBusyOrTimeout",
+        "shortQ",
+        "searchText",
+        "titleText",
+        "pdfText",
+        "resolveNumericPagination",
+        "trimmed",
+        "page",
+        "tryAutoReply",
+        "paged",
+        "rules",
+        "parseAutoReplyInput",
+        "matchType",
+        "actionType",
+        "keyword",
+        "replyText",
+        "priority",
+        "cooldownMinutes",
+        "isActive",
+        "rule",
+        "ok",
+        "matched",
+        "previewReply"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 2,
+            "count": 0
+          },
+          "after": {
+            "line": 3,
+            "count": 1
+          },
+          "section": "import express from 'express';"
+        },
+        {
+          "before": {
+            "line": 40,
+            "count": 0
+          },
+          "after": {
+            "line": 42,
+            "count": 1
+          },
+          "section": "const PORT = Number(process.env.PORT || 3000);"
+        },
+        {
+          "before": {
+            "line": 108,
+            "count": 1
+          },
+          "after": {
+            "line": 110,
+            "count": 14
+          },
+          "section": "function normalizePhone(raw) {"
+        },
+        {
+          "before": {
+            "line": 110,
+            "count": 5
+          },
+          "after": {
+            "line": 125,
+            "count": 7
+          },
+          "section": "function requireAuth(req, res, next) {"
+        },
+        {
+          "before": {
+            "line": 231,
+            "count": 0
+          },
+          "after": {
+            "line": 249,
+            "count": 34
+          },
+          "section": "app.use(express.static(path.join(__dirname, '..', 'public')));"
+        },
+        {
+          "before": {
+            "line": 244,
+            "count": 1
+          },
+          "after": {
+            "line": 295,
+            "count": 1
+          },
+          "section": "app.get('/api/health', (_req, res) => {"
+        },
+        {
+          "before": {
+            "line": 250,
+            "count": 1
+          },
+          "after": {
+            "line": 300,
+            "count": 0
+          },
+          "section": "app.get('/api/events', requireAuth, (req, res) => {"
+        },
+        {
+          "before": {
+            "line": 257,
+            "count": 1
+          },
+          "after": {
+            "line": 307,
+            "count": 7
+          },
+          "section": "app.get('/api/events', requireAuth, (req, res) => {"
+        },
+        {
+          "before": {
+            "line": 989,
+            "count": 1
+          },
+          "after": {
+            "line": 1045,
+            "count": 1
+          },
+          "section": "app.post('/api/autoreplies/test', requireAuth, async (req, res) => {"
+        }
+      ]
+    },
+    {
+      "file": "test/dashboard.test.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-02 23:52:20 +07:00",
+      "stagedSha256": "e37e986678b8c1f3644ee7bcd0e3e6d77ae62d795c241e734bcd6d6f1b140dfb",
+      "diffSha256": "e9ec6761968fa05f33fc0a2ff744df4885733c0923fc6a414f64f0a1cbc784d5",
+      "symbols": [
+        "startServer",
+        "directory",
+        "probe",
+        "port",
+        "child",
+        "stopped",
+        "request",
+        "password",
+        "denied",
+        "login",
+        "session",
+        "cookie",
+        "headers",
+        "events",
+        "stream"
+      ],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 76
+          },
+          "section": "module/file"
+        }
+      ]
+    }
+  ]
+}

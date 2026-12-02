@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+async function startServer(t, password) {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'wa-dashboard-'));
+  const probe = net.createServer().listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  const child = spawn(process.execPath, [path.resolve('src/server.js')], {
+    cwd: directory,
+    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), APP_PASSWORD: password,
+      KIRIM_API_KEY: '', KIRIM_PHONE_NUMBER_ID: '', KIRIM_WEBHOOK_SECRET: '' },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      const stopped = once(child, 'exit');
+      child.kill();
+      await stopped;
+    }
+    await rm(directory, { recursive: true, force: true, maxRetries: 3 });
+  });
+  const request = (route, options) => fetch(`http://127.0.0.1:${port}${route}`, options);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try { if ((await request('/api/health')).ok) return request; } catch { /* Wait for listen. */ }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('Test server failed to start');
+}
+
+test('password is required, credentials stay out of URLs, and logout closes the session', async t => {
+  const password = 'fixture-password';
+  const request = await startServer(t, password);
+  for (const route of ['/api/conversations', '/api/contacts?q=', '/api/events', '/api/schedules', '/api/autoreplies']) {
+    const denied = await request(route);
+    assert.equal(denied.status, 401, route);
+    assert.equal(denied.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal((await request('/api/events?password=' + password)).status, 401);
+  assert.equal((await request('/api/messages/send', { method: 'POST' })).status, 401);
+  const login = (value, headers = {}) => request('/api/auth/session', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ password: value }),
+  });
+  assert.equal((await login('wrong')).status, 401);
+  assert.equal((await login(password, { origin: 'https://other.invalid' })).status, 403);
+  const session = await login(password, { 'x-forwarded-proto': 'https' });
+  assert.equal(session.status, 200);
+  const cookie = session.headers.get('set-cookie');
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /SameSite=Strict/);
+  const headers = { cookie: cookie.split(';')[0] };
+  assert.equal((await request('/api/conversations', { headers })).status, 200);
+  assert.equal((await request('/api/messages/send', { method: 'POST', headers: { ...headers, origin: 'https://other.invalid' } })).status, 403);
+  const events = await request('/api/events', { headers });
+  assert.equal(events.status, 200);
+  const stream = events.body.getReader();
+  assert.equal((await stream.read()).done, false);
+  assert.equal((await request('/api/auth/session', { method: 'DELETE', headers })).status, 204);
+  assert.equal((await stream.read()).done, true);
+  assert.equal((await request('/api/conversations', { headers })).status, 401);
+});
+
+test('missing password configuration fails closed without disabling the webhook', async t => {
+  const request = await startServer(t, '');
+  assert.equal((await request('/api/conversations')).status, 503);
+  assert.equal((await request('/api/auth/session', { method: 'POST' })).status, 503);
+  assert.equal((await request('/api/webhook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 200);
+});

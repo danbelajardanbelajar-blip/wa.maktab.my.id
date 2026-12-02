@@ -22,9 +22,10 @@
     <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
       <h2 class="text-lg font-semibold mb-2">Masuk ke WA Maktab</h2>
       <p class="text-sm text-gray-500 mb-4">Masukkan password dashboard untuk mengakses inbox.</p>
-      <input id="authPasswordInput" type="password" placeholder="Password..."
+      <label for="authPasswordInput" class="sr-only">Password dashboard</label>
+      <input id="authPasswordInput" type="password" autocomplete="current-password" placeholder="Password dashboard"
         class="w-full border rounded-lg px-3 py-2 mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-      <p id="authError" class="text-xs text-red-600 mb-3 hidden"></p>
+      <p id="authError" role="alert" class="text-xs text-red-600 mb-3 hidden"></p>
       <button id="authSubmitBtn"
         class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg transition">
         Masuk
@@ -123,6 +124,7 @@
           <div class="md:hidden w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px]">WA</div>
           <div class="font-semibold text-base md:text-sm text-gray-800">Percakapan</div>
         </div>
+        <button id="logoutBtn" type="button" class="ml-auto mr-2 px-2 py-2 text-xs text-gray-700 rounded-lg hover:bg-gray-200">Keluar</button>
         <button id="newChatBtn" title="Chat Baru"
           class="px-3.5 py-2 md:px-3 md:py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
           + Chat Baru
@@ -207,6 +209,7 @@
     </button>
   </nav>
 
+  <script src="/dashboard-auth.js"></script>
   <script>
     const state = {
       conversations: [],
@@ -214,7 +217,6 @@
       selectedWaId: null,
       selectionRequest: 0,
       messages: [],
-      password: localStorage.getItem('wa_app_password') || '',
       eventSource: null,
     };
 
@@ -247,23 +249,17 @@
       sendBtn: document.getElementById('sendBtn'),
     };
 
-    function apiHeaders() {
-      const h = { 'Content-Type': 'application/json' };
-      if (state.password) h['x-app-password'] = state.password;
-      return h;
-    }
+    const { apiFetch, logout } = createDashboardAuth(el, {
+      onExpired: () => state.eventSource?.close(),
+      onSignedIn: async () => {
+        await loadConversations();
+        connectSSE();
+      },
+    });
 
-    async function apiFetch(url, options = {}) {
-      const res = await fetch(url, {
-        ...options,
-        headers: { ...apiHeaders(), ...(options.headers || {}) },
-      });
-      if (res.status === 401) {
-        el.authModal.classList.remove('hidden');
-        throw new Error('Unauthorized');
-      }
-      return res;
-    }
+    document.getElementById('logoutBtn').addEventListener('click', () => logout().catch(error => {
+      if (error.message !== 'Unauthorized') alert(error.message);
+    }));
 
     function formatTime(unixSec) {
       if (!unixSec) return '';
@@ -414,8 +410,7 @@
 
     function connectSSE() {
       if (state.eventSource) state.eventSource.close();
-      const qs = state.password ? `?password=${encodeURIComponent(state.password)}` : '';
-      const es = new EventSource(`/api/events${qs}`);
+      const es = new EventSource('/api/events');
       state.eventSource = es;
 
       es.addEventListener('open', refreshConversations);
@@ -564,19 +559,6 @@
       }
     });
 
-    el.authSubmitBtn.addEventListener('click', async () => {
-      state.password = el.authPasswordInput.value;
-      localStorage.setItem('wa_app_password', state.password);
-      el.authError.classList.add('hidden');
-      try {
-        await loadConversations();
-        el.authModal.classList.add('hidden');
-        connectSSE();
-      } catch {
-        el.authError.textContent = 'Password salah';
-        el.authError.classList.remove('hidden');
-      }
-    });
 
     // --- Google Contacts CSV Import Logic ---
     const impEl = {

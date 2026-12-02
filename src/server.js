@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Kirim } from '@kirimdev/sdk';
@@ -38,6 +39,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+app.set('trust proxy', 'loopback');
 
 const KIRIM_API_KEY = process.env.KIRIM_API_KEY || '';
 const KIRIM_PHONE_NUMBER_ID = process.env.KIRIM_PHONE_NUMBER_ID || '';
@@ -105,13 +107,28 @@ function normalizePhone(raw) {
   return digits;
 }
 
-// --- Optional auth middleware for dashboard API ---
+const sessionCookie = 'wa_dashboard_session';
+const sessionLifetime = 12 * 60 * 60 * 1000;
+const dashboardSessions = new Map();
+const loginAttempts = new Map();
+const passwordDigest = createHash('sha256').update(APP_PASSWORD).digest();
+
+function sameOrigin(req) {
+  return !req.headers.origin || req.headers.origin === `${req.protocol}://${req.get('host')}`;
+}
+
+function sessionToken(req) {
+  return /(?:^|;\s*)wa_dashboard_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+}
+
 function requireAuth(req, res, next) {
-  if (!APP_PASSWORD) return next();
-  const provided =
-    req.headers['x-app-password'] || req.query.password || '';
-  if (provided === APP_PASSWORD) return next();
-  return res.status(401).json({ error: 'Password salah atau diperlukan' });
+  res.set('Cache-Control', 'no-store');
+  if (!APP_PASSWORD) return res.status(503).json({ error: 'Akses dashboard belum dikonfigurasi.' });
+  if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return res.sendStatus(403);
+  const session = dashboardSessions.get(sessionToken(req));
+  if (!session || session.expiresAt <= Date.now()) return res.status(401).json({ error: 'Masuk ke dashboard untuk melanjutkan.' });
+  req.dashboardSession = session;
+  return next();
 }
 
 // --- 1. Webhook endpoint (MUST use raw body BEFORE express.json) ---
@@ -229,6 +246,40 @@ app.post(
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+app.post('/api/auth/session', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!APP_PASSWORD) return res.status(503).json({ error: 'Akses dashboard belum dikonfigurasi.' });
+  if (!sameOrigin(req)) return res.sendStatus(403);
+  const now = Date.now();
+  for (const [ip, attempt] of loginAttempts) if (attempt.resetAt <= now) loginAttempts.delete(ip);
+  const attempt = loginAttempts.get(req.ip) || { count: 0, resetAt: now + 60000 };
+  if (attempt.count >= 10 || (!loginAttempts.has(req.ip) && loginAttempts.size >= 4096)) {
+    return res.set('Retry-After', '60').status(429).json({ error: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.' });
+  }
+  const provided = req.body?.password;
+  if (typeof provided !== 'string' || provided.length > 1024 || !timingSafeEqual(createHash('sha256').update(provided).digest(), passwordDigest)) {
+    attempt.count++;
+    loginAttempts.set(req.ip, attempt);
+    return res.status(401).json({ error: 'Password salah.' });
+  }
+  loginAttempts.delete(req.ip);
+  for (const [token, session] of dashboardSessions) if (session.expiresAt <= now) dashboardSessions.delete(token);
+  const previous = sessionToken(req);
+  for (const stream of dashboardSessions.get(previous)?.streams || []) stream.end();
+  dashboardSessions.delete(previous);
+  const token = randomBytes(32).toString('hex');
+  dashboardSessions.set(token, { expiresAt: now + sessionLifetime, streams: new Set() });
+  res.cookie(sessionCookie, token, { httpOnly: true, secure: req.secure, sameSite: 'strict', maxAge: sessionLifetime });
+  return res.json({ ok: true });
+});
+
+app.delete('/api/auth/session', requireAuth, (req, res) => {
+  for (const stream of req.dashboardSession.streams) stream.end();
+  dashboardSessions.delete(sessionToken(req));
+  res.clearCookie(sessionCookie, { httpOnly: true, secure: req.secure, sameSite: 'strict' });
+  return res.sendStatus(204);
+});
+
 app.get('/scheduler', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'scheduler.html'));
 });
@@ -241,20 +292,25 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     kirimConfigured: isKirimConfigured,
-    authRequired: Boolean(APP_PASSWORD),
+    authRequired: true,
   });
 });
 
 app.get('/api/events', requireAuth, (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
   res.write('retry: 3000\n\n');
 
   sseClients.add(res);
-  req.on('close', () => {
+  const session = req.dashboardSession;
+  session.streams.add(res);
+  const expiry = setTimeout(() => res.end(), Math.max(1, session.expiresAt - Date.now()));
+  expiry.unref();
+  res.on('close', () => {
+    clearTimeout(expiry);
+    session.streams.delete(res);
     sseClients.delete(res);
   });
 });
@@ -986,6 +1042,6 @@ app.post('/api/autoreplies/test', requireAuth, async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
   console.log(`Web WA (wa.maktab.my.id) berjalan di http://localhost:${PORT}`);
 });

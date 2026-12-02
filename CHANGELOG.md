@@ -58,3 +58,46 @@ Audit terstruktur beserta hash isi staged dan diff: [2026-12-02-22-32-48-87c775.
 | 2026-12-02 22:30:35 +07:00 | `src/server.js` | — | 22–22 | import { | modified |
 | 2026-12-02 22:30:35 +07:00 | `src/server.js` | — | 30–30 | import { | modified |
 | 2026-12-02 22:30:35 +07:00 | `src/server.js` | 260–261 | 262–270 | app.get('/api/events', requireAuth, (req, res) => { | modified |
+
+## [2026-12-02 23:52:34 +07:00] — Wajibkan sesi operator WA Maktab
+
+Waktu pencatatan: **2026-12-02 23:52:34 +07:00**. Waktu pada tabel adalah modifikasi terakhir file, bukan rekonstruksi setiap edit. Baris sebelum mengacu pada commit `b6de964`; baris sesudah mengacu pada isi staged commit ini.
+
+Verifikasi: Sintaks JavaScript backend dan ketiga dashboard lulus. Dua uji integrasi lulus untuk akses anonim, password salah, cookie Secure/HttpOnly, Origin, live stream, logout, dan webhook. git diff --check lulus.
+
+Audit terstruktur beserta hash isi staged dan diff: [2026-12-02-23-52-34-a7d080.json](docs/change-audit/2026-12-02-23-52-34-a7d080.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-02 23:50:47 +07:00 | `.env.example` | — | 2–2 | PORT=3000 | modified |
+| 2026-12-02 23:50:47 +07:00 | `.env.example` | 8–8 | 9–9 | KIRIM_WEBHOOK_SECRET=whsec_xxx | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/autoreply.html` | — | 224–224 | state, el, escapeHtml, matchBadge, labels, cls, actionBadge, syncKeywordVisibility | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/autoreply.html` | 226–226 | — | state, el, escapeHtml, matchBadge, labels, cls, actionBadge, syncKeywordVisibility | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/autoreply.html` | 262–278 | 262–268 | state, el, escapeHtml, matchBadge, labels, cls, actionBadge, syncKeywordVisibility | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/autoreply.html` | 471–472 | 461–461 | state, el, escapeHtml, matchBadge, labels, cls, actionBadge, syncKeywordVisibility | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/autoreply.html` | 586–598 | — | state, el, escapeHtml, matchBadge, labels, cls, actionBadge, syncKeywordVisibility | modified |
+| 2026-12-02 23:51:20 +07:00 | `public/dashboard-auth.js` | — | 1–60 | createDashboardAuth, apiFetch, response, login, data, logout | added |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | 25–25 | 25–26 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | 27–27 | 28–28 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | — | 127–127 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | — | 212–212 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | 217–217 | — | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | 250–254 | 252–258 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | 256–266 | 260–262 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | 417–418 | 413–413 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:49 +07:00 | `public/index.html` | 567–579 | — | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/scheduler.html` | — | 224–224 | state, el, escapeHtml, formatDateTime, scheduleBadge, map, labels, repeatBadge | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/scheduler.html` | 226–226 | — | state, el, escapeHtml, formatDateTime, scheduleBadge, map, labels, repeatBadge | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/scheduler.html` | 267–283 | 267–274 | state, el, escapeHtml, formatDateTime, scheduleBadge, map, labels, repeatBadge | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/scheduler.html` | 505–506 | 496–496 | state, el, escapeHtml, formatDateTime, scheduleBadge, map, labels, repeatBadge | modified |
+| 2026-12-02 23:51:21 +07:00 | `public/scheduler.html` | 557–570 | — | state, el, escapeHtml, formatDateTime, scheduleBadge, map, labels, repeatBadge | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | — | 3–3 | import express from 'express'; | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | — | 42–42 | const PORT = Number(process.env.PORT \|\| 3000); | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | 108–108 | 110–123 | function normalizePhone(raw) { | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | 110–114 | 125–131 | function requireAuth(req, res, next) { | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | — | 249–282 | app.use(express.static(path.join(__dirname, '..', 'public'))); | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | 244–244 | 295–295 | app.get('/api/health', (_req, res) => { | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | 250–250 | — | app.get('/api/events', requireAuth, (req, res) => { | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | 257–257 | 307–313 | app.get('/api/events', requireAuth, (req, res) => { | modified |
+| 2026-12-02 23:51:49 +07:00 | `src/server.js` | 989–989 | 1045–1045 | app.post('/api/autoreplies/test', requireAuth, async (req, res) => { | modified |
+| 2026-12-02 23:52:20 +07:00 | `test/dashboard.test.js` | — | 1–76 | startServer, directory, probe, port, child, stopped, request, password | added |
