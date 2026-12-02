@@ -120,6 +120,13 @@ const stmtCancelSchedule = db.prepare(`
   UPDATE scheduled_messages SET status = 'cancelled' WHERE id = ? AND status = 'pending'
 `);
 
+const stmtImportContact = db.prepare(`
+  INSERT INTO contacts (wa_id, name, last_message, last_timestamp, unread_count)
+  VALUES (@waId, @name, '', 0, 0)
+  ON CONFLICT(wa_id) DO UPDATE SET
+    name = COALESCE(NULLIF(@name, ''), contacts.name)
+`);
+
 export function upsertContact({ waId, name = '', lastMessage = '', timestamp, incrementUnread = false }) {
   stmtUpsertContact.run({
     waId,
@@ -205,4 +212,21 @@ export function markScheduleFailed(id, error) {
 export function cancelSchedule(id) {
   const res = stmtCancelSchedule.run(id);
   return res.changes > 0;
+}
+
+export function importContacts(items) {
+  let imported = 0;
+  db.exec('BEGIN');
+  try {
+    for (const item of items) {
+      if (!item.waId) continue;
+      stmtImportContact.run({ waId: item.waId, name: item.name || '' });
+      imported++;
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  return imported;
 }

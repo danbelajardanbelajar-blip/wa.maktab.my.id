@@ -9,6 +9,7 @@ import {
   createSchedule,
   getDueSchedules,
   getMessages,
+  importContacts,
   insertMessage,
   listContacts,
   listSchedules,
@@ -207,7 +208,7 @@ app.post(
 );
 
 // --- Standard JSON parser & static frontend ---
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/api/health', (_req, res) => {
@@ -234,6 +235,28 @@ app.get('/api/events', requireAuth, (req, res) => {
 
 app.get('/api/contacts', requireAuth, (_req, res) => {
   res.json({ contacts: listContacts() });
+});
+
+app.post('/api/contacts/import', requireAuth, (req, res) => {
+  const rawList = Array.isArray(req.body?.contacts) ? req.body.contacts : [];
+  if (rawList.length === 0) {
+    return res.status(400).json({ error: 'Daftar kontak kosong' });
+  }
+
+  const normalized = [];
+  const seen = new Set();
+  for (const item of rawList) {
+    const waId = normalizePhone(item?.phone || item?.wa_id);
+    if (!waId || waId.length < 8 || seen.has(waId)) continue;
+    seen.add(waId);
+    normalized.push({
+      waId,
+      name: String(item?.name || '').trim().slice(0, 120),
+    });
+  }
+
+  const imported = importContacts(normalized);
+  return res.json({ ok: true, imported });
 });
 
 app.get('/api/messages/:waId', requireAuth, (req, res) => {

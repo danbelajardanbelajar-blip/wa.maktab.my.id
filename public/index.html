@@ -37,7 +37,7 @@
     <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
       <h2 class="text-lg font-semibold mb-1">Mulai Chat Baru</h2>
       <p class="text-xs text-gray-500 mb-4">Masukkan nomor WhatsApp tujuan (contoh: 6281234567890 atau 081234567890).</p>
-      <input id="newChatPhone" type="text" placeholder="6281234567890"
+      <input id="newChatPhone" type="text" list="contactsDatalist" placeholder="Cari nama atau ketik 6281234567890"
         class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       <div class="flex justify-end gap-2">
         <button id="cancelNewChatBtn" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Batal</button>
@@ -62,7 +62,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Nomor Tujuan</label>
-              <input id="schedPhone" type="text" placeholder="6281234567890" required
+              <input id="schedPhone" type="text" list="contactsDatalist" placeholder="Cari nama atau ketik 6281234567890" required
                 class="w-full bg-white border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
@@ -94,6 +94,40 @@
     </div>
   </div>
 
+  <datalist id="contactsDatalist"></datalist>
+
+  <!-- Import Google Contacts Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold">Import Kontak (Google Contacts CSV)</h2>
+          <p class="text-xs text-gray-500">contacts.google.com &rarr; Export &rarr; Google CSV / Outlook CSV</p>
+        </div>
+        <button id="closeImportBtn" class="text-gray-500 hover:text-gray-800 text-xl leading-none px-2">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center bg-gray-50">
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" class="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer" />
+          <p id="importSummary" class="text-xs text-gray-500 mt-2">Pilih file .csv hasil export Google Contacts</p>
+        </div>
+
+        <div id="importPreviewWrap" class="hidden">
+          <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Preview Kontak</div>
+          <div class="max-h-56 overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-100 text-xs" id="importPreviewList"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-[#f0f2f5] border-t border-gray-200 flex justify-end gap-2">
+        <button id="cancelImportBtn" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-200 rounded-lg">Batal</button>
+        <button id="confirmImportBtn" disabled class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg transition">
+          Import Kontak
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Main App Container -->
   <div class="flex-1 flex overflow-hidden max-w-[1600px] w-full mx-auto bg-white shadow-lg md:my-3 md:rounded-lg border border-gray-200">
 
@@ -111,6 +145,10 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5">
+          <button id="importBtn" title="Import Google Contacts CSV"
+            class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg transition">
+            📥 Kontak
+          </button>
           <button id="schedulerBtn" title="Message Scheduler"
             class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg transition">
             🕒 Jadwal
@@ -296,6 +334,16 @@
       document.querySelectorAll('.contact-item').forEach((btn) => {
         btn.addEventListener('click', () => selectContact(btn.dataset.waId));
       });
+
+      const datalist = document.getElementById('contactsDatalist');
+      if (datalist) {
+        datalist.innerHTML = state.contacts
+          .map((c) => {
+            const label = c.name ? `${c.name} (+${c.wa_id})` : `+${c.wa_id}`;
+            return `<option value="${escapeHtml(c.wa_id)}">${escapeHtml(label)}</option>`;
+          })
+          .join('');
+      }
     }
 
     function renderMessages() {
@@ -596,6 +644,176 @@
       } catch {
         el.authError.textContent = 'Password salah';
         el.authError.classList.remove('hidden');
+      }
+    });
+
+    // --- Google Contacts CSV Import Logic ---
+    const impEl = {
+      modal: document.getElementById('importModal'),
+      openBtn: document.getElementById('importBtn'),
+      closeBtn: document.getElementById('closeImportBtn'),
+      cancelBtn: document.getElementById('cancelImportBtn'),
+      fileInput: document.getElementById('csvFileInput'),
+      summary: document.getElementById('importSummary'),
+      previewWrap: document.getElementById('importPreviewWrap'),
+      previewList: document.getElementById('importPreviewList'),
+      confirmBtn: document.getElementById('confirmImportBtn'),
+    };
+    let parsedImportContacts = [];
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"' && text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ',') {
+          row.push(field);
+          field = '';
+        } else if (ch === '\r' || ch === '\n') {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(field);
+          if (row.some((c) => c.trim() !== '')) rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += ch;
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        if (row.some((c) => c.trim() !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function normalizeWaPhone(raw) {
+      let digits = String(raw || '').replace(/[^\d]/g, '');
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      return digits;
+    }
+
+    function extractGoogleContacts(csvText) {
+      const rows = parseCSV(csvText.replace(/^\uFEFF/, ''));
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.trim());
+      const lowerHeaders = headers.map((h) => h.toLowerCase());
+
+      const idxName = lowerHeaders.findIndex((h) => h === 'name' || h === 'nama');
+      const idxFirst = lowerHeaders.findIndex((h) => h === 'first name' || h === 'given name');
+      const idxMid = lowerHeaders.findIndex((h) => h === 'middle name' || h === 'additional name');
+      const idxLast = lowerHeaders.findIndex((h) => h === 'last name' || h === 'family name');
+      const idxOrg = lowerHeaders.findIndex((h) => h === 'organization name' || h === 'company');
+
+      const phoneIndices = lowerHeaders
+        .map((h, idx) => ({ h, idx }))
+        .filter(({ h }) =>
+          /^phone \d+ - value$/.test(h) ||
+          ['mobile phone', 'home phone', 'business phone', 'primary phone', 'other phone', 'phone', 'nomor', 'telepon', 'whatsapp'].includes(h)
+        )
+        .map(({ idx }) => idx);
+
+      const result = [];
+      const seen = new Set();
+
+      for (let r = 1; r < rows.length; r++) {
+        const cols = rows[r];
+        let name = idxName >= 0 ? (cols[idxName] || '').trim() : '';
+        if (!name) {
+          name = [
+            idxFirst >= 0 ? cols[idxFirst] : '',
+            idxMid >= 0 ? cols[idxMid] : '',
+            idxLast >= 0 ? cols[idxLast] : '',
+          ]
+            .map((s) => (s || '').trim())
+            .filter(Boolean)
+            .join(' ');
+        }
+        if (!name && idxOrg >= 0) name = (cols[idxOrg] || '').trim();
+
+        for (const pIdx of phoneIndices) {
+          const rawCell = cols[pIdx] || '';
+          for (const part of rawCell.split(':::')) {
+            const phone = normalizeWaPhone(part);
+            if (phone.length >= 8 && !seen.has(phone)) {
+              seen.add(phone);
+              result.push({ name: name || `+${phone}`, phone });
+            }
+          }
+        }
+      }
+      return result;
+    }
+
+    impEl.openBtn.addEventListener('click', () => {
+      parsedImportContacts = [];
+      impEl.fileInput.value = '';
+      impEl.summary.textContent = 'Pilih file .csv hasil export Google Contacts';
+      impEl.previewWrap.classList.add('hidden');
+      impEl.confirmBtn.disabled = true;
+      impEl.modal.classList.remove('hidden');
+    });
+
+    const closeImportModal = () => impEl.modal.classList.add('hidden');
+    impEl.closeBtn.addEventListener('click', closeImportModal);
+    impEl.cancelBtn.addEventListener('click', closeImportModal);
+
+    impEl.fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      parsedImportContacts = extractGoogleContacts(text);
+      if (parsedImportContacts.length === 0) {
+        impEl.summary.textContent = 'Tidak ada nomor telepon valid yang ditemukan di CSV ini.';
+        impEl.previewWrap.classList.add('hidden');
+        impEl.confirmBtn.disabled = true;
+        return;
+      }
+      impEl.summary.textContent = `Ditemukan ${parsedImportContacts.length} kontak siap import.`;
+      impEl.previewList.innerHTML = parsedImportContacts
+        .slice(0, 50)
+        .map(
+          (c) => `
+          <div class="px-3 py-2 flex items-center justify-between gap-2">
+            <span class="font-medium truncate">${escapeHtml(c.name)}</span>
+            <span class="text-gray-500 shrink-0">+${escapeHtml(c.phone)}</span>
+          </div>`
+        )
+        .join('') +
+        (parsedImportContacts.length > 50
+          ? `<div class="px-3 py-2 text-center text-gray-400">...dan ${parsedImportContacts.length - 50} kontak lainnya</div>`
+          : '');
+      impEl.previewWrap.classList.remove('hidden');
+      impEl.confirmBtn.disabled = false;
+      impEl.confirmBtn.textContent = `Import ${parsedImportContacts.length} Kontak`;
+    });
+
+    impEl.confirmBtn.addEventListener('click', async () => {
+      if (parsedImportContacts.length === 0) return;
+      impEl.confirmBtn.disabled = true;
+      try {
+        const res = await apiFetch('/api/contacts/import', {
+          method: 'POST',
+          body: JSON.stringify({ contacts: parsedImportContacts }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'Gagal import kontak');
+        closeImportModal();
+        await loadContacts();
+      } finally {
+        impEl.confirmBtn.disabled = false;
       }
     });
 
