@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto-Reply — WA Maktab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#eae6df] h-screen w-screen overflow-hidden flex text-gray-800">
+
+  <!-- Password Modal -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
+      <h2 class="text-lg font-semibold mb-2">Masuk ke WA Maktab</h2>
+      <p class="text-sm text-gray-500 mb-4">Masukkan password dashboard untuk mengakses Auto-Reply.</p>
+      <input id="authPasswordInput" type="password" placeholder="Password..."
+        class="w-full border rounded-lg px-3 py-2 mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <p id="authError" class="text-xs text-red-600 mb-3 hidden"></p>
+      <button id="authSubmitBtn"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg transition">
+        Masuk
+      </button>
+    </div>
+  </div>
+
+  <!-- Unified Left Sidebar Navigation -->
+  <nav class="hidden md:flex w-52 shrink-0 bg-[#111b21] text-gray-200 flex-col justify-between p-3">
+    <div>
+      <div class="flex items-center gap-2.5 px-2 py-3 mb-4 border-b border-white/10">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-xs">WA</div>
+        <div class="min-w-0">
+          <div class="font-semibold text-sm text-white truncate">WA Maktab</div>
+          <div id="statusBadge" class="text-[11px] text-gray-400 truncate">Memeriksa...</div>
+        </div>
+      </div>
+
+      <div class="space-y-1 text-sm">
+        <a href="/" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+          <span>💬</span><span>Inbox Chat</span>
+        </a>
+        <a href="/scheduler" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+          <span>🕒</span><span>Jadwal Pesan</span>
+        </a>
+        <a href="/autoreply" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-600 text-white font-medium">
+          <span>🤖</span><span>Auto-Reply</span>
+        </a>
+        <a href="/?import=1" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+          <span>📥</span><span>Import Kontak</span>
+        </a>
+      </div>
+    </div>
+    <div class="px-2 py-2 text-[11px] text-gray-500 border-t border-white/10">
+      wa.maktab.my.id
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <!-- Mobile Top Nav -->
+    <header class="md:hidden bg-[#111b21] text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <span class="font-semibold text-sm">🤖 Auto-Reply</span>
+      <div class="flex items-center gap-1.5 text-xs">
+        <a href="/" class="px-2.5 py-1 rounded bg-white/10">Inbox</a>
+        <a href="/scheduler" class="px-2.5 py-1 rounded bg-white/10">Jadwal</a>
+        <a href="/autoreply" class="px-2.5 py-1 rounded bg-emerald-600">Auto-Reply</a>
+      </div>
+    </header>
+
+    <!-- Page Header -->
+    <div class="bg-[#f0f2f5] border-b border-gray-200 px-6 py-3.5 flex items-center justify-between shrink-0">
+      <div>
+        <h1 class="text-base font-semibold text-gray-900">Sistem Auto-Reply Modern</h1>
+        <p class="text-xs text-gray-500">Balas pesan masuk otomatis berdasarkan kata kunci, regex, prioritas, &amp; cooldown anti-spam</p>
+      </div>
+      <span id="ruleCount" class="text-xs font-medium text-gray-600 bg-white px-3 py-1 rounded-full border border-gray-200">0 rule</span>
+    </div>
+
+    <!-- Content Grid -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-6">
+      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Form + Simulator -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Form Rule -->
+          <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 id="formTitle" class="text-base font-semibold">Tambah Rule Auto-Reply</h2>
+              <button type="button" id="resetFormBtn" class="hidden text-xs text-gray-500 hover:text-gray-800 underline">Batal Edit</button>
+            </div>
+
+            <form id="ruleForm" class="space-y-3.5">
+              <input type="hidden" id="ruleId" />
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Nama Rule</label>
+                <input id="ruleName" type="text" placeholder="Contoh: Balas Salam / Info Kajian" required
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Tipe Pencocokan</label>
+                  <select id="ruleMatchType"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="contains">Mengandung (Contains)</option>
+                    <option value="exact">Sama Persis (Exact)</option>
+                    <option value="starts_with">Diawali (Starts With)</option>
+                    <option value="regex">Regex</option>
+                    <option value="fallback">Fallback (Semua Lainnya)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Prioritas (kecil = duluan)</label>
+                  <input id="rulePriority" type="number" value="10" min="1" max="999"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+
+              <div id="keywordWrap">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Kata Kunci <span class="text-gray-400 font-normal">(pisahkan dengan koma ,)</span></label>
+                <input id="ruleKeyword" type="text" placeholder="assalamualaikum, salam, halo"
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Cooldown (menit / nomor)</label>
+                  <input id="ruleCooldown" type="number" value="5" min="0" max="1440"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <label class="flex items-center gap-2 pb-2 cursor-pointer select-none text-sm">
+                  <input id="ruleActive" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+                  <span>Rule Aktif</span>
+                </label>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-medium text-gray-600">Isi Balasan</label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-var="{name}" class="insert-var text-[11px] bg-gray-100 hover:bg-gray-200 px-2 py-0.5 rounded">+ {name}</button>
+                    <button type="button" data-var="{phone}" class="insert-var text-[11px] bg-gray-100 hover:bg-gray-200 px-2 py-0.5 rounded">+ {phone}</button>
+                  </div>
+                </div>
+                <textarea id="ruleReplyText" rows="4" placeholder="Wa'alaikumussalam {name}, ada yang bisa kami bantu?" required
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+              </div>
+
+              <button type="submit" id="saveRuleBtn"
+                class="w-full py-2.5 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg transition">
+                + Simpan Rule
+              </button>
+            </form>
+          </section>
+
+          <!-- Simulator Tes Auto-Reply -->
+          <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+            <h2 class="text-sm font-semibold mb-1">🧪 Simulator Tes Auto-Reply</h2>
+            <p class="text-xs text-gray-500 mb-3">Uji pesan masuk tanpa harus kirim WA sungguhan.</p>
+            <div class="flex gap-2">
+              <input id="simInput" type="text" placeholder="Ketik contoh pesan masuk..."
+                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="button" id="simBtn"
+                class="px-4 py-2 text-sm font-medium bg-gray-800 hover:bg-gray-900 text-white rounded-lg transition">
+                Tes
+              </button>
+            </div>
+            <div id="simResult" class="hidden mt-3 p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1"></div>
+          </section>
+        </div>
+
+        <!-- Right Column: Daftar Rules -->
+        <section class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div class="px-5 py-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold">Daftar Rules Auto-Reply</h2>
+              <p class="text-xs text-gray-500">Dievaluasi berurutan berdasarkan prioritas (Fallback dicek paling akhir)</p>
+            </div>
+          </div>
+
+          <div id="ruleList" class="divide-y divide-gray-100">
+            <div class="p-8 text-center text-sm text-gray-400">Memuat rules...</div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      password: localStorage.getItem('wa_app_password') || '',
+      rules: [],
+      expandedIds: new Set(),
+      eventSource: null,
+    };
+
+    const el = {
+      authModal: document.getElementById('authModal'),
+      authPasswordInput: document.getElementById('authPasswordInput'),
+      authError: document.getElementById('authError'),
+      authSubmitBtn: document.getElementById('authSubmitBtn'),
+      statusBadge: document.getElementById('statusBadge'),
+      ruleCount: document.getElementById('ruleCount'),
+      formTitle: document.getElementById('formTitle'),
+      resetFormBtn: document.getElementById('resetFormBtn'),
+      form: document.getElementById('ruleForm'),
+      ruleId: document.getElementById('ruleId'),
+      ruleName: document.getElementById('ruleName'),
+      ruleMatchType: document.getElementById('ruleMatchType'),
+      keywordWrap: document.getElementById('keywordWrap'),
+      ruleKeyword: document.getElementById('ruleKeyword'),
+      rulePriority: document.getElementById('rulePriority'),
+      ruleCooldown: document.getElementById('ruleCooldown'),
+      ruleActive: document.getElementById('ruleActive'),
+      ruleReplyText: document.getElementById('ruleReplyText'),
+      saveRuleBtn: document.getElementById('saveRuleBtn'),
+      ruleList: document.getElementById('ruleList'),
+      simInput: document.getElementById('simInput'),
+      simBtn: document.getElementById('simBtn'),
+      simResult: document.getElementById('simResult'),
+    };
+
+    function apiHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (state.password) h['x-app-password'] = state.password;
+      return h;
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: { ...apiHeaders(), ...(options.headers || {}) },
+      });
+      if (res.status === 401) {
+        el.authModal.classList.remove('hidden');
+        throw new Error('Unauthorized');
+      }
+      return res;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function matchBadge(type) {
+      const labels = {
+        contains: 'Contains',
+        exact: 'Exact',
+        starts_with: 'Starts With',
+        regex: 'Regex',
+        fallback: 'Fallback',
+      };
+      const cls = type === 'fallback' ? 'bg-purple-100 text-purple-800' : 'bg-sky-100 text-sky-800';
+      return `<span class="px-2 py-0.5 text-[11px] font-medium rounded-full ${cls}">${labels[type] || type}</span>`;
+    }
+
+    function syncKeywordVisibility() {
+      const isFallback = el.ruleMatchType.value === 'fallback';
+      el.keywordWrap.classList.toggle('hidden', isFallback);
+      el.ruleKeyword.required = !isFallback;
+    }
+
+    function resetForm() {
+      el.ruleId.value = '';
+      el.ruleName.value = '';
+      el.ruleMatchType.value = 'contains';
+      el.ruleKeyword.value = '';
+      el.rulePriority.value = '10';
+      el.ruleCooldown.value = '5';
+      el.ruleActive.checked = true;
+      el.ruleReplyText.value = '';
+      el.formTitle.textContent = 'Tambah Rule Auto-Reply';
+      el.saveRuleBtn.textContent = '+ Simpan Rule';
+      el.resetFormBtn.classList.add('hidden');
+      syncKeywordVisibility();
+    }
+
+    async function loadRules() {
+      const res = await apiFetch('/api/autoreplies');
+      const data = await res.json();
+      const rules = data.rules || [];
+      state.rules = rules;
+      el.ruleCount.textContent = `${rules.length} rule`;
+
+      if (rules.length === 0) {
+        el.ruleList.innerHTML = '<div class="p-8 text-center text-sm text-gray-400">Belum ada rule auto-reply. Tambahkan rule di sebelah kiri.</div>';
+        return;
+      }
+
+      el.ruleList.innerHTML = rules
+        .map((r) => {
+          const isExpanded = state.expandedIds.has(r.id);
+          const active = Boolean(r.is_active);
+          return `
+            <div class="p-4 flex items-start justify-between gap-3 ${active ? '' : 'opacity-60 bg-gray-50'}">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-semibold text-sm text-gray-900">${escapeHtml(r.name)}</span>
+                  ${matchBadge(r.match_type)}
+                  <span class="text-[11px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">Prio ${r.priority}</span>
+                  ${r.cooldown_minutes > 0 ? `<span class="text-[11px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">⏳ ${r.cooldown_minutes}m</span>` : ''}
+                  <span class="text-[11px] text-gray-500">🔥 ${r.hit_count || 0}x</span>
+                </div>
+
+                ${r.match_type !== 'fallback' ? `<div class="text-xs text-emerald-700 font-mono mt-1.5">Keyword: ${escapeHtml(r.keyword)}</div>` : ''}
+
+                <p id="reply-body-${r.id}" class="text-xs text-gray-700 mt-1.5 whitespace-pre-wrap break-words ${isExpanded ? '' : 'line-clamp-2'}">${escapeHtml(r.reply_text)}</p>
+
+                <button type="button" data-view-id="${r.id}"
+                  class="view-rule-btn mt-1.5 text-[11px] font-medium text-emerald-700 hover:underline">
+                  ${isExpanded ? 'Tutup' : 'View'}
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-toggle-id="${r.id}"
+                  class="toggle-rule-btn text-xs px-2.5 py-1 rounded-lg border ${active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-300'}">
+                  ${active ? 'Aktif' : 'Nonaktif'}
+                </button>
+                <button type="button" data-edit-id="${r.id}"
+                  class="edit-rule-btn text-xs text-sky-700 hover:bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">
+                  Edit
+                </button>
+                <button type="button" data-delete-id="${r.id}"
+                  class="delete-rule-btn text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg border border-red-200">
+                  Hapus
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      document.querySelectorAll('.view-rule-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.viewId);
+          const bodyEl = document.getElementById(`reply-body-${id}`);
+          if (!bodyEl) return;
+          if (state.expandedIds.has(id)) {
+            state.expandedIds.delete(id);
+            bodyEl.classList.add('line-clamp-2');
+            btn.textContent = 'View';
+          } else {
+            state.expandedIds.add(id);
+            bodyEl.classList.remove('line-clamp-2');
+            btn.textContent = 'Tutup';
+          }
+        });
+      });
+
+      document.querySelectorAll('.toggle-rule-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await apiFetch(`/api/autoreplies/${btn.dataset.toggleId}/toggle`, { method: 'PATCH' });
+          loadRules();
+        });
+      });
+
+      document.querySelectorAll('.edit-rule-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.editId);
+          const r = state.rules.find((x) => x.id === id);
+          if (!r) return;
+          el.ruleId.value = r.id;
+          el.ruleName.value = r.name;
+          el.ruleMatchType.value = r.match_type;
+          el.ruleKeyword.value = r.keyword;
+          el.rulePriority.value = r.priority;
+          el.ruleCooldown.value = r.cooldown_minutes;
+          el.ruleActive.checked = Boolean(r.is_active);
+          el.ruleReplyText.value = r.reply_text;
+          el.formTitle.textContent = `Edit Rule #${r.id}`;
+          el.saveRuleBtn.textContent = 'Simpan Perubahan';
+          el.resetFormBtn.classList.remove('hidden');
+          syncKeywordVisibility();
+          el.ruleName.focus();
+        });
+      });
+
+      document.querySelectorAll('.delete-rule-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Hapus rule auto-reply ini?')) return;
+          await apiFetch(`/api/autoreplies/${btn.dataset.deleteId}`, { method: 'DELETE' });
+          loadRules();
+        });
+      });
+    }
+
+    function connectSSE() {
+      if (state.eventSource) state.eventSource.close();
+      const qs = state.password ? `?password=${encodeURIComponent(state.password)}` : '';
+      const es = new EventSource(`/api/events${qs}`);
+      state.eventSource = es;
+      es.addEventListener('autoreply:updated', () => loadRules());
+    }
+
+    async function init() {
+      syncKeywordVisibility();
+      try {
+        const healthRes = await fetch('/api/health');
+        const health = await healthRes.json();
+        el.statusBadge.innerHTML = health.kirimConfigured
+          ? '<span class="text-emerald-400">● Kirimdev Aktif</span>'
+          : '<span class="text-amber-400">● .env Belum Diisi</span>';
+
+        await loadRules();
+        connectSSE();
+      } catch (err) {
+        if (err.message !== 'Unauthorized') console.error(err);
+      }
+    }
+
+    el.ruleMatchType.addEventListener('change', syncKeywordVisibility);
+    el.resetFormBtn.addEventListener('click', resetForm);
+
+    document.querySelectorAll('.insert-var').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.var;
+        el.ruleReplyText.value += (el.ruleReplyText.value ? ' ' : '') + v;
+        el.ruleReplyText.focus();
+      });
+    });
+
+    el.form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      el.saveRuleBtn.disabled = true;
+      try {
+        const id = el.ruleId.value;
+        const payload = {
+          name: el.ruleName.value,
+          matchType: el.ruleMatchType.value,
+          keyword: el.ruleKeyword.value,
+          replyText: el.ruleReplyText.value,
+          priority: Number(el.rulePriority.value),
+          cooldownMinutes: Number(el.ruleCooldown.value),
+          isActive: el.ruleActive.checked,
+        };
+        const res = await apiFetch(id ? `/api/autoreplies/${id}` : '/api/autoreplies', {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'Gagal menyimpan rule');
+        resetForm();
+        await loadRules();
+      } finally {
+        el.saveRuleBtn.disabled = false;
+      }
+    });
+
+    el.simBtn.addEventListener('click', async () => {
+      const text = el.simInput.value.trim();
+      if (!text) return;
+      const res = await apiFetch('/api/autoreplies/test', {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      el.simResult.classList.remove('hidden');
+      if (!data.matched) {
+        el.simResult.innerHTML = '<span class="text-gray-500">Tidak ada rule aktif yang cocok dengan pesan ini.</span>';
+        return;
+      }
+      el.simResult.innerHTML = `
+        <div class="font-semibold text-emerald-700">Cocok dengan rule: ${escapeHtml(data.matched.name)} (${escapeHtml(data.matched.match_type)})</div>
+        <div class="text-gray-700 whitespace-pre-wrap mt-1">${escapeHtml(data.previewReply)}</div>
+      `;
+    });
+
+    el.authSubmitBtn.addEventListener('click', async () => {
+      state.password = el.authPasswordInput.value;
+      localStorage.setItem('wa_app_password', state.password);
+      el.authError.classList.add('hidden');
+      try {
+        await loadRules();
+        el.authModal.classList.add('hidden');
+        connectSSE();
+      } catch {
+        el.authError.textContent = 'Password salah';
+        el.authError.classList.remove('hidden');
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

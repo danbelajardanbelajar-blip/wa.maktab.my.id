@@ -6,7 +6,7 @@
   <title>Message Scheduler — WA Maktab</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-[#eae6df] min-h-screen text-gray-800 flex flex-col">
+<body class="bg-[#eae6df] h-screen w-screen overflow-hidden flex text-gray-800">
 
   <!-- Password Modal (jika APP_PASSWORD aktif) -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -72,25 +72,60 @@
     </div>
   </div>
 
-  <!-- Top Header -->
-  <header class="bg-[#f0f2f5] border-b border-gray-200 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <a href="/"
-          class="px-3 py-1.5 text-xs font-medium bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg transition">
-          ← Kembali ke Inbox
-        </a>
-        <div>
-          <h1 class="font-semibold text-base leading-tight">Message Scheduler</h1>
-          <p class="text-xs text-gray-500">wa.maktab.my.id • Jadwal &amp; Ripitasi Pesan</p>
+  <!-- Unified Left Sidebar Navigation -->
+  <nav class="hidden md:flex w-52 shrink-0 bg-[#111b21] text-gray-200 flex-col justify-between p-3">
+    <div>
+      <div class="flex items-center gap-2.5 px-2 py-3 mb-4 border-b border-white/10">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-xs">WA</div>
+        <div class="min-w-0">
+          <div class="font-semibold text-sm text-white truncate">WA Maktab</div>
+          <div id="statusBadge" class="text-[11px] text-gray-400 truncate">Memeriksa...</div>
         </div>
       </div>
-      <div id="statusBadge" class="text-xs text-gray-500">Memeriksa koneksi...</div>
-    </div>
-  </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="space-y-1 text-sm">
+        <a href="/" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+          <span>💬</span><span>Inbox Chat</span>
+        </a>
+        <a href="/scheduler" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-600 text-white font-medium">
+          <span>🕒</span><span>Jadwal Pesan</span>
+        </a>
+        <a href="/autoreply" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+          <span>🤖</span><span>Auto-Reply</span>
+        </a>
+        <a href="/?import=1" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+          <span>📥</span><span>Import Kontak</span>
+        </a>
+      </div>
+    </div>
+    <div class="px-2 py-2 text-[11px] text-gray-500 border-t border-white/10">
+      wa.maktab.my.id
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <!-- Mobile Top Nav -->
+    <header class="md:hidden bg-[#111b21] text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <span class="font-semibold text-sm">🕒 Jadwal Pesan</span>
+      <div class="flex items-center gap-1.5 text-xs">
+        <a href="/" class="px-2.5 py-1 rounded bg-white/10">Inbox</a>
+        <a href="/scheduler" class="px-2.5 py-1 rounded bg-emerald-600">Jadwal</a>
+        <a href="/autoreply" class="px-2.5 py-1 rounded bg-white/10">Auto-Reply</a>
+      </div>
+    </header>
+
+    <!-- Page Header -->
+    <div class="bg-[#f0f2f5] border-b border-gray-200 px-6 py-3.5 flex items-center justify-between shrink-0">
+      <div>
+        <h1 class="text-base font-semibold text-gray-900">Message Scheduler</h1>
+        <p class="text-xs text-gray-500">Jadwal &amp; ripitasi pengiriman pesan WhatsApp otomatis</p>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-6">
+      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
     <!-- Left Column: Form Buat Jadwal -->
     <section class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-gray-200 p-5">
@@ -172,7 +207,9 @@
       </div>
     </section>
 
-  </main>
+      </div>
+    </main>
+  </div>
 
   <script>
     const state = {

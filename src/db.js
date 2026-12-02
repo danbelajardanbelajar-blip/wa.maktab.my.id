@@ -47,6 +47,26 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_scheduled_pending ON scheduled_messages (status, scheduled_at);
+
+  CREATE TABLE IF NOT EXISTS auto_replies (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    match_type TEXT NOT NULL DEFAULT 'contains' CHECK (match_type IN ('exact', 'contains', 'starts_with', 'regex', 'fallback')),
+    keyword TEXT NOT NULL DEFAULT '',
+    reply_text TEXT NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 10,
+    cooldown_minutes INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    hit_count INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS auto_reply_logs (
+    rule_id INTEGER NOT NULL,
+    wa_id TEXT NOT NULL,
+    last_replied_at INTEGER NOT NULL,
+    PRIMARY KEY (rule_id, wa_id)
+  );
 `);
 
 const schedCols = db.prepare('PRAGMA table_info(scheduled_messages)').all();
@@ -142,6 +162,53 @@ const stmtUpdateSchedule = db.prepare(`
 
 const stmtDeleteSchedule = db.prepare(`
   DELETE FROM scheduled_messages WHERE id = ?
+`);
+
+const stmtListAutoReplies = db.prepare(`
+  SELECT id, name, match_type, keyword, reply_text, priority, cooldown_minutes, is_active, hit_count, created_at
+  FROM auto_replies
+  ORDER BY CASE WHEN match_type = 'fallback' THEN 1 ELSE 0 END, priority ASC, id ASC
+`);
+
+const stmtListActiveAutoReplies = db.prepare(`
+  SELECT id, name, match_type, keyword, reply_text, priority, cooldown_minutes
+  FROM auto_replies
+  WHERE is_active = 1
+  ORDER BY CASE WHEN match_type = 'fallback' THEN 1 ELSE 0 END, priority ASC, id ASC
+`);
+
+const stmtCreateAutoReply = db.prepare(`
+  INSERT INTO auto_replies (name, match_type, keyword, reply_text, priority, cooldown_minutes, is_active, created_at)
+  VALUES (@name, @matchType, @keyword, @replyText, @priority, @cooldownMinutes, @isActive, @createdAt)
+`);
+
+const stmtUpdateAutoReply = db.prepare(`
+  UPDATE auto_replies
+  SET name = @name, match_type = @matchType, keyword = @keyword, reply_text = @replyText,
+      priority = @priority, cooldown_minutes = @cooldownMinutes, is_active = @isActive
+  WHERE id = @id
+`);
+
+const stmtToggleAutoReply = db.prepare(`
+  UPDATE auto_replies SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?
+`);
+
+const stmtDeleteAutoReply = db.prepare(`
+  DELETE FROM auto_replies WHERE id = ?
+`);
+
+const stmtGetCooldown = db.prepare(`
+  SELECT last_replied_at FROM auto_reply_logs WHERE rule_id = ? AND wa_id = ?
+`);
+
+const stmtRecordAutoReplyHit = db.prepare(`
+  UPDATE auto_replies SET hit_count = hit_count + 1 WHERE id = ?
+`);
+
+const stmtUpsertAutoReplyLog = db.prepare(`
+  INSERT INTO auto_reply_logs (rule_id, wa_id, last_replied_at)
+  VALUES (@ruleId, @waId, @nowSec)
+  ON CONFLICT(rule_id, wa_id) DO UPDATE SET last_replied_at = @nowSec
 `);
 
 const stmtImportContact = db.prepare(`
@@ -279,4 +346,87 @@ export function importContacts(items) {
     throw err;
   }
   return imported;
+}
+
+export function listAutoReplies() {
+  return stmtListAutoReplies.all();
+}
+
+export function listActiveAutoReplies() {
+  return stmtListActiveAutoReplies.all();
+}
+
+export function createAutoReply({
+  name,
+  matchType = 'contains',
+  keyword = '',
+  replyText,
+  priority = 10,
+  cooldownMinutes = 0,
+  isActive = true,
+}) {
+  const createdAt = Math.floor(Date.now() / 1000);
+  const res = stmtCreateAutoReply.run({
+    name,
+    matchType,
+    keyword,
+    replyText,
+    priority: Number(priority) || 10,
+    cooldownMinutes: Math.max(0, Number(cooldownMinutes) || 0),
+    isActive: isActive ? 1 : 0,
+    createdAt,
+  });
+  return {
+    id: Number(res.lastInsertRowid),
+    name,
+    match_type: matchType,
+    keyword,
+    reply_text: replyText,
+    priority: Number(priority) || 10,
+    cooldown_minutes: Math.max(0, Number(cooldownMinutes) || 0),
+    is_active: isActive ? 1 : 0,
+    hit_count: 0,
+    created_at: createdAt,
+  };
+}
+
+export function updateAutoReply(
+  id,
+  { name, matchType = 'contains', keyword = '', replyText, priority = 10, cooldownMinutes = 0, isActive = true }
+) {
+  const res = stmtUpdateAutoReply.run({
+    id,
+    name,
+    matchType,
+    keyword,
+    replyText,
+    priority: Number(priority) || 10,
+    cooldownMinutes: Math.max(0, Number(cooldownMinutes) || 0),
+    isActive: isActive ? 1 : 0,
+  });
+  return res.changes > 0;
+}
+
+export function toggleAutoReply(id) {
+  const res = stmtToggleAutoReply.run(id);
+  return res.changes > 0;
+}
+
+export function deleteAutoReply(id) {
+  const res = stmtDeleteAutoReply.run(id);
+  return res.changes > 0;
+}
+
+export function canTriggerAutoReply(ruleId, waId, cooldownMinutes) {
+  if (!cooldownMinutes || cooldownMinutes <= 0) return true;
+  const row = stmtGetCooldown.get(ruleId, waId);
+  if (!row) return true;
+  const nowSec = Math.floor(Date.now() / 1000);
+  return nowSec - row.last_replied_at >= cooldownMinutes * 60;
+}
+
+export function recordAutoReplyHit(ruleId, waId) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  stmtRecordAutoReplyHit.run(ruleId);
+  stmtUpsertAutoReplyLog.run({ ruleId, waId, nowSec });
 }

@@ -6,18 +6,26 @@ import { Kirim } from '@kirimdev/sdk';
 import { verifyWebhookSignature } from '@kirimdev/sdk/webhooks';
 import {
   cancelSchedule,
+  canTriggerAutoReply,
+  createAutoReply,
   createSchedule,
+  deleteAutoReply,
   deleteSchedule,
   getDueSchedules,
   getMessages,
   importContacts,
   insertMessage,
+  listActiveAutoReplies,
+  listAutoReplies,
   listContacts,
   listSchedules,
   markAsRead,
   markScheduleFailed,
   markScheduleSent,
+  recordAutoReplyHit,
   rescheduleNext,
+  toggleAutoReply,
+  updateAutoReply,
   updateMessageStatus,
   updateSchedule,
   upsertContact,
@@ -187,6 +195,9 @@ app.post(
               status: 'received',
               timestamp,
             });
+
+            // Jalankan auto-reply secara asinkron agar webhook tetap cepat merespons 200 OK
+            void tryAutoReply({ waId, name, body });
           }
         }
 
@@ -216,6 +227,10 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/scheduler', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'scheduler.html'));
+});
+
+app.get('/autoreply', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'autoreply.html'));
 });
 
 app.get('/api/health', (_req, res) => {
@@ -472,6 +487,145 @@ async function processScheduledMessages() {
 }
 
 setInterval(processScheduledMessages, 10000).unref();
+
+// --- Auto-Reply Engine & API ---
+const VALID_MATCH_TYPES = new Set(['exact', 'contains', 'starts_with', 'regex', 'fallback']);
+
+function matchAutoReplyRule(rules, text) {
+  const normalized = String(text || '').trim().toLowerCase();
+  if (!normalized) return null;
+
+  for (const rule of rules) {
+    if (rule.match_type === 'fallback') {
+      return rule;
+    }
+    const rawKw = String(rule.keyword || '').trim();
+    if (!rawKw) continue;
+
+    if (rule.match_type === 'regex') {
+      try {
+        const re = new RegExp(rawKw, 'i');
+        if (re.test(text)) return rule;
+      } catch {
+        continue;
+      }
+      continue;
+    }
+
+    const keywords = rawKw
+      .split(',')
+      .map((k) => k.trim().toLowerCase())
+      .filter(Boolean);
+
+    for (const kw of keywords) {
+      if (rule.match_type === 'exact' && normalized === kw) return rule;
+      if (rule.match_type === 'contains' && normalized.includes(kw)) return rule;
+      if (rule.match_type === 'starts_with' && normalized.startsWith(kw)) return rule;
+    }
+  }
+  return null;
+}
+
+function renderReplyTemplate(template, { name, waId }) {
+  return String(template || '')
+    .replace(/\{name\}/gi, name || 'Kak')
+    .replace(/\{phone\}/gi, `+${waId}`);
+}
+
+async function tryAutoReply({ waId, name, body }) {
+  if (!kirim || !body) return;
+  try {
+    const rules = listActiveAutoReplies();
+    const matched = matchAutoReplyRule(rules, body);
+    if (!matched) return;
+    if (!canTriggerAutoReply(matched.id, waId, matched.cooldown_minutes)) return;
+
+    const replyText = renderReplyTemplate(matched.reply_text, { name, waId });
+    await sendWhatsAppText(waId, replyText);
+    recordAutoReplyHit(matched.id, waId);
+    broadcast('autoreply:updated', { id: matched.id });
+  } catch (err) {
+    console.error('[AutoReply] Error:', err.message);
+  }
+}
+
+function parseAutoReplyInput(body) {
+  const name = String(body?.name || '').trim();
+  const matchType = String(body?.matchType || 'contains');
+  const keyword = String(body?.keyword || '').trim();
+  const replyText = String(body?.replyText || '').trim();
+  const priority = Number(body?.priority ?? 10);
+  const cooldownMinutes = Number(body?.cooldownMinutes ?? 0);
+  const isActive = body?.isActive !== false;
+
+  if (!name || !replyText) return { error: 'Nama rule dan isi balasan wajib diisi' };
+  if (!VALID_MATCH_TYPES.has(matchType)) return { error: 'Tipe pencocokan tidak valid' };
+  if (matchType !== 'fallback' && !keyword) {
+    return { error: 'Kata kunci wajib diisi (kecuali tipe Fallback)' };
+  }
+  if (matchType === 'regex') {
+    try {
+      new RegExp(keyword, 'i');
+    } catch {
+      return { error: 'Pola Regex tidak valid' };
+    }
+  }
+  return { name, matchType, keyword, replyText, priority, cooldownMinutes, isActive };
+}
+
+app.get('/api/autoreplies', requireAuth, (_req, res) => {
+  res.json({ rules: listAutoReplies() });
+});
+
+app.post('/api/autoreplies', requireAuth, (req, res) => {
+  const parsed = parseAutoReplyInput(req.body);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  const rule = createAutoReply(parsed);
+  broadcast('autoreply:updated', rule);
+  return res.status(201).json({ ok: true, rule });
+});
+
+app.put('/api/autoreplies/:id', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID rule tidak valid' });
+  const parsed = parseAutoReplyInput(req.body);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  const updated = updateAutoReply(id, parsed);
+  if (!updated) return res.status(404).json({ error: 'Rule tidak ditemukan' });
+  broadcast('autoreply:updated', { id });
+  return res.json({ ok: true });
+});
+
+app.patch('/api/autoreplies/:id/toggle', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID rule tidak valid' });
+  const ok = toggleAutoReply(id);
+  if (!ok) return res.status(404).json({ error: 'Rule tidak ditemukan' });
+  broadcast('autoreply:updated', { id });
+  return res.json({ ok: true });
+});
+
+app.delete('/api/autoreplies/:id', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID rule tidak valid' });
+  const ok = deleteAutoReply(id);
+  if (!ok) return res.status(404).json({ error: 'Rule tidak ditemukan' });
+  broadcast('autoreply:updated', { id, deleted: true });
+  return res.json({ ok: true });
+});
+
+app.post('/api/autoreplies/test', requireAuth, (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  const name = String(req.body?.name || 'Budi').trim();
+  if (!text) return res.status(400).json({ error: 'Pesan simulasi wajib diisi' });
+  const rules = listActiveAutoReplies();
+  const matched = matchAutoReplyRule(rules, text);
+  if (!matched) return res.json({ matched: null, previewReply: null });
+  return res.json({
+    matched,
+    previewReply: renderReplyTemplate(matched.reply_text, { name, waId: '6281234567890' }),
+  });
+});
 
 app.listen(PORT, () => {
   console.log(`Web WA (wa.maktab.my.id) berjalan di http://localhost:${PORT}`);

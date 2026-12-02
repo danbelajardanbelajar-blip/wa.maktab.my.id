@@ -81,35 +81,59 @@
   </div>
 
   <!-- Main App Container -->
-  <div class="flex-1 flex overflow-hidden max-w-[1600px] w-full mx-auto bg-white shadow-lg md:my-3 md:rounded-lg border border-gray-200">
+  <div class="flex-1 flex overflow-hidden w-full bg-white">
 
-    <!-- Left Sidebar: Contacts -->
-    <aside id="sidebar" class="w-full md:w-[360px] lg:w-[400px] border-r border-gray-200 flex flex-col bg-white">
-      <!-- Sidebar Header -->
-      <div class="h-16 px-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">
-            WA
-          </div>
-          <div>
-            <div class="font-semibold text-sm leading-tight">wa.maktab.my.id</div>
-            <div id="statusBadge" class="text-[11px] text-gray-500">Memeriksa koneksi...</div>
+    <!-- Unified Left Sidebar Navigation -->
+    <nav class="hidden md:flex w-52 shrink-0 bg-[#111b21] text-gray-200 flex-col justify-between p-3">
+      <div>
+        <div class="flex items-center gap-2.5 px-2 py-3 mb-4 border-b border-white/10">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-xs">WA</div>
+          <div class="min-w-0">
+            <div class="font-semibold text-sm text-white truncate">WA Maktab</div>
+            <div id="statusBadge" class="text-[11px] text-gray-400 truncate">Memeriksa...</div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button id="importBtn" title="Import Google Contacts CSV"
-            class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg transition">
-            📥 Kontak
-          </button>
-          <a href="/scheduler" title="Message Scheduler"
-            class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg transition">
-            🕒 Jadwal
+
+        <div class="space-y-1 text-sm">
+          <a href="/" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-600 text-white font-medium">
+            <span>💬</span><span>Inbox Chat</span>
           </a>
-          <button id="newChatBtn" title="Chat Baru"
-            class="px-2.5 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
-            + Chat
+          <a href="/scheduler" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+            <span>🕒</span><span>Jadwal Pesan</span>
+          </a>
+          <a href="/autoreply" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition">
+            <span>🤖</span><span>Auto-Reply</span>
+          </a>
+          <button type="button" id="importBtn"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition text-left">
+            <span>📥</span><span>Import Kontak</span>
           </button>
         </div>
+      </div>
+      <div class="px-2 py-2 text-[11px] text-gray-500 border-t border-white/10">
+        wa.maktab.my.id
+      </div>
+    </nav>
+
+    <!-- Contacts Sidebar -->
+    <aside id="sidebar" class="w-full md:w-[320px] lg:w-[360px] border-r border-gray-200 flex flex-col bg-white">
+      <!-- Mobile Top Nav -->
+      <div class="md:hidden bg-[#111b21] text-white px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <span class="font-semibold text-sm">💬 WA Maktab</span>
+        <div class="flex items-center gap-1.5 text-xs">
+          <a href="/" class="px-2 py-1 rounded bg-emerald-600">Inbox</a>
+          <a href="/scheduler" class="px-2 py-1 rounded bg-white/10">Jadwal</a>
+          <a href="/autoreply" class="px-2 py-1 rounded bg-white/10">Auto-Reply</a>
+        </div>
+      </div>
+
+      <!-- Contacts Header -->
+      <div class="h-16 px-4 bg-[#f0f2f5] border-b border-gray-200 flex items-center justify-between shrink-0">
+        <div class="font-semibold text-sm text-gray-800">Percakapan</div>
+        <button id="newChatBtn" title="Chat Baru"
+          class="px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+          + Chat Baru
+        </button>
       </div>
 
       <!-- Search -->
@@ -649,6 +673,10 @@
         impEl.confirmBtn.disabled = false;
       }
     });
+
+    if (new URLSearchParams(window.location.search).get('import') === '1') {
+      impEl.openBtn.click();
+    }
 
     init();
   </script>
