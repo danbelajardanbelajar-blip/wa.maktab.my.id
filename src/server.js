@@ -548,31 +548,87 @@ function extractQueryForRule(rule, text) {
   return raw;
 }
 
+function createConcurrencyLimiter(maxConcurrent, maxQueue) {
+  let active = 0;
+  const queue = [];
+
+  const next = () => {
+    if (active >= maxConcurrent || queue.length === 0) return;
+    const { fn, resolve, reject } = queue.shift();
+    active++;
+    Promise.resolve()
+      .then(fn)
+      .then(resolve, reject)
+      .finally(() => {
+        active--;
+        next();
+      });
+  };
+
+  return {
+    run(fn) {
+      if (active >= maxConcurrent && queue.length >= maxQueue) {
+        const err = new Error('Antrean sedang penuh');
+        err.code = 'QUEUE_FULL';
+        return Promise.reject(err);
+      }
+      return new Promise((resolve, reject) => {
+        queue.push({ fn, resolve, reject });
+        next();
+      });
+    },
+  };
+}
+
+const aiLimiter = createConcurrencyLimiter(1, 8);
+const searchLimiter = createConcurrencyLimiter(2, 16);
+
+const STOPWORDS_ID = new Set([
+  'apa', 'apakah', 'bagaimana', 'bagaimanakah', 'mengapa', 'kenapa', 'siapa', 'kapan', 'dimana',
+  'hukum', 'hukumnya', 'tentang', 'mengenai', 'adalah', 'yang', 'di', 'ke', 'dari', 'pada',
+  'untuk', 'bagi', 'dengan', 'atau', 'dan', 'jika', 'kalau', 'bila', 'ketika', 'saat',
+  'tolong', 'jelaskan', 'sebutkan', 'terangkan', 'maksud', 'pengertian', 'dalil', 'dalilnya',
+]);
+
+function extractShortKeywords(text) {
+  const words = String(text || '')
+    .replace(/[?!.,:;"'()\[\]]/g, ' ')
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 2 && !STOPWORDS_ID.has(w.toLowerCase()));
+  return (words.length ? words : String(text || '').trim().split(/\s+/)).slice(0, 4).join(' ');
+}
+
 async function queryMaktabahAI(query) {
-  const res = await fetch(`${MAKTABAH_API_URL}/api/ask`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ q: query }),
-    signal: AbortSignal.timeout(45000),
-  });
-  const data = await res.json();
-  if (!res.ok || data?.status === 'error') {
-    throw new Error(data?.message || `Maktabah AI error (${res.status})`);
-  }
-  let out = String(data?.answer || '').trim();
-  const refs = Array.isArray(data?.references) ? data.references.slice(0, 5) : [];
-  if (refs.length > 0) {
-    out += '\n\n📚 *Sumber Kitab (maktab.my.id):*';
-    refs.forEach((r, idx) => {
-      const title = r.title || `Kitab #${r.bkid || ''}`;
-      const loc = [r.juz ? `Juz ${r.juz}` : '', r.page ? `Hal. ${r.page}` : ''].filter(Boolean).join(', ');
-      const link = r.bkid
-        ? `https://maktab.my.id/#/read/${r.bkid}${r.pageId != null ? `/${r.pageId}` : ''}`
-        : '';
-      out += `\n${idx + 1}. ${title}${loc ? ` (${loc})` : ''}${link ? `\n   🔗 ${link}` : ''}`;
+  return aiLimiter.run(async () => {
+    const res = await fetch(`${MAKTABAH_API_URL}/api/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: query }),
+      signal: AbortSignal.timeout(60000),
     });
-  }
-  return out;
+    const data = await res.json();
+    if (!res.ok || data?.status === 'error') {
+      const err = new Error(data?.message || `Maktabah AI error (${res.status})`);
+      err.status = res.status;
+      err.code = data?.code;
+      throw err;
+    }
+    let out = String(data?.answer || '').trim();
+    const refs = Array.isArray(data?.references) ? data.references.slice(0, 5) : [];
+    if (refs.length > 0) {
+      out += '\n\n📚 *Sumber Kitab (maktab.my.id):*';
+      refs.forEach((r, idx) => {
+        const title = r.title || `Kitab #${r.bkid || ''}`;
+        const loc = [r.juz ? `Juz ${r.juz}` : '', r.page ? `Hal. ${r.page}` : ''].filter(Boolean).join(', ');
+        const link = r.bkid
+          ? `https://maktab.my.id/#/read/${r.bkid}${r.pageId != null ? `/${r.pageId}` : ''}`
+          : '';
+        out += `\n${idx + 1}. ${title}${loc ? ` (${loc})` : ''}${link ? `\n   🔗 ${link}` : ''}`;
+      });
+    }
+    return out;
+  });
 }
 
 function formatPaginationFooter(page, total, limit = 5) {
@@ -584,60 +640,64 @@ function formatPaginationFooter(page, total, limit = 5) {
 }
 
 async function queryMaktabahSearch(query, page = 1) {
-  const limit = 5;
-  const url = `${MAKTABAH_API_URL}/api/search?q=${encodeURIComponent(query)}&limit=${limit}&page=${page}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data?.error || `Maktabah Search error (${res.status})`);
-  }
-  const results = Array.isArray(data?.results) ? data.results : [];
-  if (results.length === 0) return '';
+  return searchLimiter.run(async () => {
+    const limit = 5;
+    const url = `${MAKTABAH_API_URL}/api/search?q=${encodeURIComponent(query)}&limit=${limit}&page=${page}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error || `Maktabah Search error (${res.status})`);
+    }
+    const results = Array.isArray(data?.results) ? data.results : [];
+    if (results.length === 0) return '';
 
-  const total = Number(data.total || results.length);
-  const startNum = (page - 1) * limit;
-  const lines = [`🔍 *Hasil Pencarian "${query}"* (${total} temuan):`];
-  results.forEach((r, idx) => {
-    const snippet = String(r.snippet || '')
-      .replace(/<[^>]+>/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 140);
-    const link = r.book_id
-      ? `https://maktab.my.id/#/read/${r.book_id}${r.page_id != null ? `/${r.page_id}` : ''}`
-      : '';
-    lines.push(
-      `\n*${startNum + idx + 1}. ${r.book_name || 'Kitab'}* (Juz ${r.part || 1}, Hal. ${r.page || r.page_id})\n${snippet}...${link ? `\n🔗 ${link}` : ''}`
-    );
+    const total = Number(data.total || results.length);
+    const startNum = (page - 1) * limit;
+    const lines = [`🔍 *Hasil Pencarian "${query}"* (${total} temuan):`];
+    results.forEach((r, idx) => {
+      const snippet = String(r.snippet || '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 140);
+      const link = r.book_id
+        ? `https://maktab.my.id/#/read/${r.book_id}${r.page_id != null ? `/${r.page_id}` : ''}`
+        : '';
+      lines.push(
+        `\n*${startNum + idx + 1}. ${r.book_name || 'Kitab'}* (Juz ${r.part || 1}, Hal. ${r.page || r.page_id})\n${snippet}...${link ? `\n🔗 ${link}` : ''}`
+      );
+    });
+    lines.push(formatPaginationFooter(page, total, limit));
+    lines.push(`Selengkapnya: https://maktab.my.id/?q=${encodeURIComponent(query)}`);
+    return lines.join('\n');
   });
-  lines.push(formatPaginationFooter(page, total, limit));
-  lines.push(`Selengkapnya: https://maktab.my.id/?q=${encodeURIComponent(query)}`);
-  return lines.join('\n');
 }
 
 async function queryMaktabahTitles(query, page = 1) {
-  const limit = 5;
-  const url = `${MAKTABAH_API_URL}/api/search_titles?q=${encodeURIComponent(query)}&limit=${limit}&page=${page}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data?.error || `Maktabah Title Search error (${res.status})`);
-  }
-  const items = Array.isArray(data?.data) ? data.data : [];
-  if (items.length === 0) return '';
+  return searchLimiter.run(async () => {
+    const limit = 5;
+    const url = `${MAKTABAH_API_URL}/api/search_titles?q=${encodeURIComponent(query)}&limit=${limit}&page=${page}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error || `Maktabah Title Search error (${res.status})`);
+    }
+    const items = Array.isArray(data?.data) ? data.data : [];
+    if (items.length === 0) return '';
 
-  const total = Number(data.total || items.length);
-  const startNum = (page - 1) * limit;
-  const lines = [`📚 *Hasil Judul Kitab "${query}"* (${total} kitab):`];
-  items.forEach((b, idx) => {
-    const meta = [b.author_name, b.category_name].filter(Boolean).join(' • ');
-    const link = b.bkid ? `https://maktab.my.id/#/read/${b.bkid}` : '';
-    lines.push(
-      `\n*${startNum + idx + 1}. ${b.bk || 'Kitab'}*${meta ? `\n${meta}` : ''}${link ? `\n🔗 ${link}` : ''}`
-    );
+    const total = Number(data.total || items.length);
+    const startNum = (page - 1) * limit;
+    const lines = [`📚 *Hasil Judul Kitab "${query}"* (${total} kitab):`];
+    items.forEach((b, idx) => {
+      const meta = [b.author_name, b.category_name].filter(Boolean).join(' • ');
+      const link = b.bkid ? `https://maktab.my.id/#/read/${b.bkid}` : '';
+      lines.push(
+        `\n*${startNum + idx + 1}. ${b.bk || 'Kitab'}*${meta ? `\n${meta}` : ''}${link ? `\n🔗 ${link}` : ''}`
+      );
+    });
+    lines.push(formatPaginationFooter(page, total, limit));
+    return lines.join('\n');
   });
-  lines.push(formatPaginationFooter(page, total, limit));
-  return lines.join('\n');
 }
 
 async function queryMaktabahPdf(query, page = 1) {
@@ -714,11 +774,24 @@ async function resolveAutoReplyText(rule, { name, waId, body }) {
     const q = extractQueryForRule(rule, body);
     try {
       const aiText = await queryMaktabahAI(q);
-      resultText = aiText || (await queryMaktabahSearch(q)) || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+      resultText = aiText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
     } catch (aiErr) {
-      console.warn('[AutoReply] Maktabah AI fallback ke Search:', aiErr.message);
-      const searchText = await queryMaktabahSearch(q);
-      resultText = searchText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+      const isBusyOrTimeout =
+        aiErr.name === 'TimeoutError' ||
+        aiErr.name === 'AbortError' ||
+        aiErr.code === 'QUEUE_FULL' ||
+        [502, 503, 504].includes(aiErr.status);
+      if (isBusyOrTimeout) {
+        console.warn('[AutoReply] Maktabah AI sibuk/timeout:', aiErr.message);
+        resultText =
+          'Maaf, layanan Tanya AI maktab.my.id sedang sibuk atau melewati batas waktu. Silakan coba beberapa saat lagi, atau gunakan perintah `cari <kata kunci singkat>`.';
+      } else {
+        const shortQ = extractShortKeywords(q);
+        console.warn('[AutoReply] Maktabah AI fallback ke Search:', aiErr.message, '| q:', shortQ);
+        const searchText = shortQ ? await queryMaktabahSearch(shortQ, 1) : '';
+        if (searchText && waId) saveSearchSession({ waId, actionType: 'maktabah_search', query: shortQ });
+        resultText = searchText || renderReplyTemplate(rule.reply_text || 'Maaf, jawaban belum ditemukan di Maktabah.', { name, waId });
+      }
     }
   } else if (action === 'maktabah_search') {
     const q = extractQueryForRule(rule, body);
