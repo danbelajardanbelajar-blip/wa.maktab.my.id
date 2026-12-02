@@ -607,10 +607,13 @@ async function queryMaktabahAI(query) {
       body: JSON.stringify({ q: query }),
       signal: AbortSignal.timeout(60000),
     });
-    const data = await res.json();
+    const data = await res.json().catch(error => {
+      error.status = res.status;
+      throw error;
+    });
     if (!res.ok || data?.status === 'error') {
       const err = new Error(data?.message || `Maktabah AI error (${res.status})`);
-      err.status = res.status;
+      err.status = res.ok && Number.isInteger(data?.httpStatus) ? data.httpStatus : res.status;
       err.code = data?.code;
       throw err;
     }
@@ -779,8 +782,9 @@ async function resolveAutoReplyText(rule, { name, waId, body }) {
       const isBusyOrTimeout =
         aiErr.name === 'TimeoutError' ||
         aiErr.name === 'AbortError' ||
-        aiErr.code === 'QUEUE_FULL' ||
-        [502, 503, 504].includes(aiErr.status);
+        ['QUEUE_FULL', 'DATABASE_BUSY', 'AI_SEARCH_TIMEOUT'].includes(aiErr.code) ||
+        aiErr.status === 429 ||
+        aiErr.status >= 500;
       if (isBusyOrTimeout) {
         console.warn('[AutoReply] Maktabah AI sibuk/timeout:', aiErr.message);
         resultText =
