@@ -36,17 +36,17 @@
   <div id="newChatModal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
       <h2 class="text-lg font-semibold mb-1">Mulai Chat Baru</h2>
-      <p class="text-xs text-gray-500 mb-4">Masukkan nomor WhatsApp tujuan (contoh: 6281234567890 atau 081234567890).</p>
-      <input id="newChatPhone" type="text" list="contactsDatalist" placeholder="Cari nama atau ketik 6281234567890"
-        class="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <label for="newChatPhone" class="block text-sm text-gray-600 mb-2">Nama atau nomor WhatsApp</label>
+      <input id="newChatPhone" type="text" autocomplete="off" placeholder="Cari nama atau ketik nomor"
+        class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <p id="newChatStatus" role="status" class="text-xs text-gray-500 mt-2"></p>
+      <div id="newChatResults" class="max-h-[35dvh] overflow-y-auto divide-y divide-gray-100 mb-4"></div>
       <div class="flex justify-end gap-2">
         <button id="cancelNewChatBtn" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Batal</button>
-        <button id="confirmNewChatBtn" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Mulai Chat</button>
+        <button id="confirmNewChatBtn" disabled class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg disabled:opacity-50">Mulai Chat</button>
       </div>
     </div>
   </div>
-
-  <datalist id="contactsDatalist"></datalist>
 
   <!-- Import Google Contacts Modal -->
   <div id="importModal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
@@ -131,7 +131,7 @@
 
       <!-- Search -->
       <div class="p-2.5 border-b border-gray-100 bg-white shrink-0">
-        <input id="searchInput" type="text" placeholder="Cari nama atau nomor..."
+        <input id="searchInput" type="text" placeholder="Cari percakapan..."
           class="w-full bg-[#f0f2f5] text-base md:text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
       </div>
 
@@ -209,8 +209,10 @@
 
   <script>
     const state = {
-      contacts: [],
+      conversations: [],
+      conversationsRequest: 0,
       selectedWaId: null,
+      selectionRequest: 0,
       messages: [],
       password: localStorage.getItem('wa_app_password') || '',
       eventSource: null,
@@ -223,6 +225,8 @@
       authSubmitBtn: document.getElementById('authSubmitBtn'),
       newChatModal: document.getElementById('newChatModal'),
       newChatPhone: document.getElementById('newChatPhone'),
+      newChatStatus: document.getElementById('newChatStatus'),
+      newChatResults: document.getElementById('newChatResults'),
       newChatBtn: document.getElementById('newChatBtn'),
       cancelNewChatBtn: document.getElementById('cancelNewChatBtn'),
       confirmNewChatBtn: document.getElementById('confirmNewChatBtn'),
@@ -282,9 +286,9 @@
       return '<span class="text-gray-400">✓</span>';
     }
 
-    function renderContacts() {
+    function renderConversations() {
       const q = el.searchInput.value.trim().toLowerCase();
-      const filtered = state.contacts.filter((c) => {
+      const filtered = state.conversations.filter((c) => {
         const name = (c.name || '').toLowerCase();
         const phone = (c.wa_id || '').toLowerCase();
         return name.includes(q) || phone.includes(q);
@@ -321,19 +325,9 @@
         })
         .join('');
 
-      document.querySelectorAll('.contact-item').forEach((btn) => {
+      el.contactList.querySelectorAll('.contact-item').forEach((btn) => {
         btn.addEventListener('click', () => selectContact(btn.dataset.waId));
       });
-
-      const datalist = document.getElementById('contactsDatalist');
-      if (datalist) {
-        datalist.innerHTML = state.contacts
-          .map((c) => {
-            const label = c.name ? `${c.name} (+${c.wa_id})` : `+${c.wa_id}`;
-            return `<option value="${escapeHtml(c.wa_id)}">${escapeHtml(label)}</option>`;
-          })
-          .join('');
-      }
     }
 
     function renderMessages() {
@@ -358,19 +352,25 @@
       el.messagesContainer.scrollTop = el.messagesContainer.scrollHeight;
     }
 
-    async function loadContacts() {
-      const res = await apiFetch('/api/contacts');
+    async function loadConversations() {
+      const requestId = ++state.conversationsRequest;
+      const res = await apiFetch('/api/conversations');
+      if (!res.ok) throw new Error('Gagal memuat percakapan');
       const data = await res.json();
-      state.contacts = data.contacts || [];
-      renderContacts();
+      if (requestId !== state.conversationsRequest) return;
+      state.conversations = data.conversations || [];
+      renderConversations();
     }
 
-    async function selectContact(waId) {
+    async function selectContact(waId, name = '') {
+      const requestId = ++state.selectionRequest;
       state.selectedWaId = waId;
-      const contact = state.contacts.find((c) => c.wa_id === waId);
+      state.messages = [];
+      renderMessages();
+      const contact = state.conversations.find((c) => c.wa_id === waId);
       if (contact) contact.unread_count = 0;
 
-      const display = contact?.name || `+${waId}`;
+      const display = contact?.name || name || `+${waId}`;
       el.chatAvatar.textContent = display.slice(0, 2).toUpperCase();
       el.chatName.textContent = display;
       el.chatPhone.textContent = `+${waId}`;
@@ -386,12 +386,30 @@
         document.getElementById('mobileBottomNav')?.classList.add('hidden');
       }
 
-      renderContacts();
-      const res = await apiFetch(`/api/messages/${encodeURIComponent(waId)}`);
-      const data = await res.json();
-      state.messages = data.messages || [];
+      renderConversations();
+      try {
+        const res = await apiFetch(`/api/messages/${encodeURIComponent(waId)}`);
+        if (!res.ok) throw new Error('Gagal memuat pesan');
+        const data = await res.json();
+        if (requestId !== state.selectionRequest) return;
+        const history = data.messages || [];
+        const ids = new Set(history.map((message) => message.wa_message_id));
+        state.messages = [...history, ...state.messages.filter((message) => !ids.has(message.wa_message_id))];
+        renderMessages();
+        el.messageInput.focus();
+      } catch (err) {
+        if (requestId === state.selectionRequest && err.message !== 'Unauthorized') alert(err.message);
+      }
+    }
+
+    function showNewMessage(message) {
+      if (state.selectedWaId !== message.wa_id || state.messages.some((item) => item.wa_message_id === message.wa_message_id)) return;
+      state.messages.push(message);
       renderMessages();
-      el.messageInput.focus();
+    }
+
+    function refreshConversations() {
+      loadConversations().catch((err) => { if (err.message !== 'Unauthorized') console.error(err); });
     }
 
     function connectSSE() {
@@ -400,16 +418,10 @@
       const es = new EventSource(`/api/events${qs}`);
       state.eventSource = es;
 
+      es.addEventListener('open', refreshConversations);
       es.addEventListener('message:new', (e) => {
-        const msg = JSON.parse(e.data);
-        loadContacts();
-        if (state.selectedWaId === msg.wa_id) {
-          const exists = state.messages.some((m) => m.wa_message_id === msg.wa_message_id);
-          if (!exists) {
-            state.messages.push(msg);
-            renderMessages();
-          }
-        }
+        showNewMessage(JSON.parse(e.data));
+        refreshConversations();
       });
 
       es.addEventListener('message:status', (e) => {
@@ -430,7 +442,7 @@
           ? '<span class="text-emerald-600 font-medium">● Kirimdev Terhubung</span>'
           : '<span class="text-amber-600 font-medium">● .env Kirimdev Belum Diisi</span>';
 
-        await loadContacts();
+        await loadConversations();
         connectSSE();
       } catch (err) {
         if (err.message !== 'Unauthorized') console.error(err);
@@ -438,7 +450,7 @@
     }
 
     // --- Event Listeners ---
-    el.searchInput.addEventListener('input', renderContacts);
+    el.searchInput.addEventListener('input', renderConversations);
 
     el.backToListBtn.addEventListener('click', () => {
       el.sidebar.classList.remove('hidden');
@@ -446,31 +458,74 @@
       document.getElementById('mobileBottomNav')?.classList.remove('hidden');
     });
 
+    let contactSearchTimer;
+    let contactSearchRequest = 0;
+
+    function draftPhone(value) {
+      if (!/^[+\d\s().-]+$/.test(value)) return '';
+      const digits = value.replace(/[^\d]/g, '');
+      if (digits.length < 8) return '';
+      return digits.startsWith('0') ? '62' + digits.slice(1) : digits;
+    }
+
+    function closeNewChat() {
+      clearTimeout(contactSearchTimer);
+      contactSearchRequest++;
+      el.newChatModal.classList.add('hidden');
+    }
+
+    function searchNewChatContacts(delay = 0) {
+      const query = el.newChatPhone.value.trim();
+      const requestId = ++contactSearchRequest;
+      clearTimeout(contactSearchTimer);
+      el.confirmNewChatBtn.disabled = !draftPhone(query);
+      el.newChatResults.replaceChildren();
+      el.newChatStatus.textContent = 'Memuat kontak…';
+      contactSearchTimer = setTimeout(async () => {
+        try {
+          const res = await apiFetch(`/api/contacts?q=${encodeURIComponent(query)}`);
+          if (!res.ok) throw new Error('Gagal mencari kontak.');
+          const { contacts } = await res.json();
+          if (requestId !== contactSearchRequest) return;
+          el.newChatStatus.textContent = contacts.length ? '' : 'Kontak tidak ditemukan.';
+          for (const contact of contacts) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'block w-full px-3 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-gray-50';
+            button.textContent = contact.name ? `${contact.name} · +${contact.wa_id}` : `+${contact.wa_id}`;
+            button.addEventListener('click', () => {
+              closeNewChat();
+              selectContact(contact.wa_id, contact.name);
+            });
+            el.newChatResults.append(button);
+          }
+        } catch (err) {
+          if (requestId === contactSearchRequest) el.newChatStatus.textContent = 'Gagal memuat kontak.';
+        }
+      }, delay);
+    }
+
     el.newChatBtn.addEventListener('click', () => {
       el.newChatPhone.value = '';
       el.newChatModal.classList.remove('hidden');
       el.newChatPhone.focus();
+      searchNewChatContacts();
     });
-
-    el.cancelNewChatBtn.addEventListener('click', () => {
-      el.newChatModal.classList.add('hidden');
-    });
-
-    el.confirmNewChatBtn.addEventListener('click', () => {
-      let digits = el.newChatPhone.value.replace(/[^\d]/g, '');
-      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
-      if (!digits) return;
-      el.newChatModal.classList.add('hidden');
-      if (!state.contacts.some((c) => c.wa_id === digits)) {
-        state.contacts.unshift({
-          wa_id: digits,
-          name: '',
-          last_message: '',
-          last_timestamp: Math.floor(Date.now() / 1000),
-          unread_count: 0,
-        });
+    el.newChatPhone.addEventListener('input', () => searchNewChatContacts(200));
+    el.newChatPhone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (el.confirmNewChatBtn.disabled) el.newChatResults.querySelector('button')?.focus();
+        else el.confirmNewChatBtn.click();
       }
-      selectContact(digits);
+      if (e.key === 'Escape') closeNewChat();
+    });
+    el.cancelNewChatBtn.addEventListener('click', closeNewChat);
+    el.confirmNewChatBtn.addEventListener('click', () => {
+      const phone = draftPhone(el.newChatPhone.value);
+      if (!phone) return;
+      closeNewChat();
+      selectContact(phone);
     });
 
     el.messageInput.addEventListener('keydown', (e) => {
@@ -496,6 +551,9 @@
         if (!res.ok) {
           alert(data.error || 'Gagal mengirim pesan');
           el.messageInput.value = text;
+        } else {
+          if (data.message) showNewMessage(data.message);
+          refreshConversations();
         }
       } catch (err) {
         alert('Gagal mengirim pesan: ' + err.message);
@@ -511,7 +569,7 @@
       localStorage.setItem('wa_app_password', state.password);
       el.authError.classList.add('hidden');
       try {
-        await loadContacts();
+        await loadConversations();
         el.authModal.classList.add('hidden');
         connectSSE();
       } catch {
@@ -686,7 +744,7 @@
         const data = await res.json();
         if (!res.ok) return alert(data.error || 'Gagal import kontak');
         closeImportModal();
-        await loadContacts();
+        await loadConversations();
       } finally {
         impEl.confirmBtn.disabled = false;
       }

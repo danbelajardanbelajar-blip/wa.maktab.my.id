@@ -19,6 +19,7 @@ import {
   listActiveAutoReplies,
   listAutoReplies,
   listContacts,
+  listConversations,
   listSchedules,
   markAsRead,
   markScheduleFailed,
@@ -26,6 +27,7 @@ import {
   recordAutoReplyHit,
   rescheduleNext,
   saveSearchSession,
+  searchContacts,
   toggleAutoReply,
   updateAutoReply,
   updateMessageStatus,
@@ -257,8 +259,15 @@ app.get('/api/events', requireAuth, (req, res) => {
   });
 });
 
-app.get('/api/contacts', requireAuth, (_req, res) => {
-  res.json({ contacts: listContacts() });
+app.get('/api/conversations', requireAuth, (_req, res) => {
+  res.json({ conversations: listConversations() });
+});
+
+app.get('/api/contacts', requireAuth, (req, res) => {
+  if (typeof req.query.q !== 'string') return res.json({ contacts: listContacts() });
+  const query = req.query.q.trim().slice(0, 120);
+  const phone = /^[+\d\s().-]+$/.test(query) ? normalizePhone(query) : '';
+  res.json({ contacts: searchContacts(query, phone) });
 });
 
 app.post('/api/contacts/import', requireAuth, (req, res) => {

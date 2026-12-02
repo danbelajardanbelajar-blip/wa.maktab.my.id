@@ -116,6 +116,25 @@ const stmtListContacts = db.prepare(`
   ORDER BY last_timestamp DESC
 `);
 
+const stmtListConversations = db.prepare(`
+  SELECT c.wa_id, c.name, m.body AS last_message, m.timestamp AS last_timestamp, c.unread_count
+  FROM contacts c
+  JOIN messages m ON m.id = (
+    SELECT id FROM messages WHERE wa_id = c.wa_id ORDER BY timestamp DESC, id DESC LIMIT 1
+  )
+  ORDER BY m.timestamp DESC, m.id DESC
+`);
+
+const contactSearchKey = value => value.normalize('NFKC').toLowerCase();
+db.function('contact_search_key', { deterministic: true }, contactSearchKey);
+const stmtSearchContacts = db.prepare(`
+  SELECT wa_id, name FROM contacts
+  WHERE @query = '' OR instr(contact_search_key(coalesce(name, '')), @query) > 0
+    OR (@phone <> '' AND instr(wa_id, @phone) > 0)
+  ORDER BY wa_id = @phone DESC, coalesce(nullif(name, ''), wa_id) COLLATE NOCASE, wa_id
+  LIMIT 25
+`);
+
 const stmtGetMessages = db.prepare(`
   SELECT id, wa_message_id, wa_id, direction, type, body, status, timestamp
   FROM messages
@@ -285,6 +304,14 @@ export function updateMessageStatus(waMessageId, status) {
 
 export function listContacts() {
   return stmtListContacts.all();
+}
+
+export function listConversations() {
+  return stmtListConversations.all();
+}
+
+export function searchContacts(query, phone) {
+  return stmtSearchContacts.all({ query: contactSearchKey(query), phone });
 }
 
 export function getMessages(waId, limit = 200) {
