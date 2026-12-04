@@ -394,3 +394,12 @@ Audit: [2026-12-04-22-27-38-d2a075.json](docs/change-audit/2026-12-04-22-27-38-d
 | 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 459–464 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
 | 2026-12-04 22:27:19 +07:00 | `test/notifier.test.js` | 2–2 | 2–2 | pengujian kunjungan | modified |
 | 2026-12-04 22:27:19 +07:00 | `test/notifier.test.js` | — | 94–123 | pengujian kunjungan | modified |
+
+## [2026-12-04 22:33:59 +07:00] — Pasang pencatat kunjungan di server
+
+Perubahan operasional atas persetujuan pengguna; tidak ada file kode yang berubah sejak `1815499`.
+
+- `deploy/nginx-wa-visits.conf` dipasang sebagai `/etc/nginx/conf.d/wa-visits.conf`; `nginx -t` lulus lalu nginx di-reload.
+- `NOTIFY_VISIT_LOG=/var/log/nginx/wa-visits.log` ditambahkan ke `.env`; `wa-maktab` di-restart.
+- Verifikasi: tiga web HTTP 200, query string uji tidak tercatat, laporan 22.28–22.33 WIB berstatus `sent` dan memuat tabel kunjungan. Pembacaan setelah rotasi log harian belum teramati di server.
+- Melepas: hapus berkas conf.d tersebut, reload nginx, dan kosongkan `NOTIFY_VISIT_LOG`.
