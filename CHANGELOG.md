@@ -447,3 +447,18 @@ Perubahan operasional atas persetujuan pengguna.
 - Server: QuizB `cf3617e`, LPPAI `a695fbc`, wa.maktab `8ef5ad8`; konfigurasi nginx diperbarui (salinan lama `/home/ubuntu/vps-backups/wa-visits.conf.bak`).
 - Verifikasi: uji PHP lulus di server; 11 sumber terbaca; enam kunjungan bercookie admin tidak menambah log, satu kunjungan biasa menambah satu baris; QuizB dan LPPAI menghapus cookie `wa_skip` untuk non-admin.
 - Belum teramati: pemasangan cookie pada sesi admin sungguhan.
+
+## [2026-12-04 22:52:40 +07:00] — Kecualikan IP server dari hitungan kunjungan
+
+Waktu pencatatan: **2026-12-04 22:52:40 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `b5371b6`.
+
+Alasan: uji coba dari server muncul sebagai pengunjung teratas di laporan.
+
+Verifikasi: git diff --check lulus; tidak ada kode JavaScript berubah. nginx diuji saat pemasangan.
+
+Audit: [2026-12-04-22-52-40-fc6a32.json](docs/change-audit/2026-12-04-22-52-40-fc6a32.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-04 22:52:40 +07:00 | `deploy/nginx-wa-visits.conf` | — | 25–31 | map wa_server dan wa_visit | modified |
+| 2026-12-04 22:52:40 +07:00 | `deploy/nginx-wa-visits.conf` | 26–26 | 33–33 | map wa_server dan wa_visit | modified |

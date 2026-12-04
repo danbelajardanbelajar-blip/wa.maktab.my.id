@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-04 22:52:40 +07:00",
+  "title": "Kecualikan IP server dari hitungan kunjungan",
+  "baseCommit": "b5371b65afdf4aadb6e4c4534798788da477ab4a",
+  "checks": "git diff --check lulus; tidak ada kode JavaScript berubah. nginx diuji saat pemasangan.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": "deploy/nginx-wa-visits.conf",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:52:40 +07:00",
+      "stagedSha256": "acee91d72e12750816c3b724d5165f8f9e558e58bf50f6284a1ecac5e332042d",
+      "diffSha256": "e2f99d61812b14679da0b6b463bbf6bd36d6f1efbcd4ec2ba74cf87110a259c4",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 24,
+            "count": 0
+          },
+          "after": {
+            "line": 25,
+            "count": 7
+          },
+          "section": "map wa_server dan wa_visit"
+        },
+        {
+          "before": {
+            "line": 26,
+            "count": 1
+          },
+          "after": {
+            "line": 33,
+            "count": 1
+          },
+          "section": "map wa_server dan wa_visit"
+        }
+      ]
+    }
+  ]
+}
