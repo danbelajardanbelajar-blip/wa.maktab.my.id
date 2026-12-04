@@ -339,3 +339,12 @@ Audit: [2026-12-04-22-12-53-e10282.json](docs/change-audit/2026-12-04-22-12-53-e
 | 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 80–81 | — | pengujian laporan | modified |
 | 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 86–86 | 89–101 | pengujian laporan | modified |
 | 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 107–107 | 122–123 | pengujian laporan | modified |
+
+## [2026-12-04 22:21:27 +07:00] — Pasang laporan 5 menit di server
+
+Perubahan operasional atas persetujuan pengguna; tidak ada file kode yang berubah.
+
+- Tabel `quic1934_upgrade.notify_event_ips` dibuat; akun `ubuntu` diberi SELECT atas tabel itu dan kolom `user_id`, `ip_address` pada log login LPPAI.
+- Server memakai wa.maktab `0722c47` dan QuizB `adcf134`; `NOTIFY_INTERVAL_SECONDS=300`; salinan `.env` di `/home/ubuntu/vps-backups/`.
+- Verifikasi: lint PHP, tulis IP lewat akun database QuizB (di-rollback), halaman QuizB HTTP 200, dan laporan 22.14–22.19 WIB berstatus `sent` dengan 5 kejadian ber-IP.
+- Keterbatasan: IP user baru Maktab selalu kosong karena `visit_logs` tidak mengisi `user_id`.
