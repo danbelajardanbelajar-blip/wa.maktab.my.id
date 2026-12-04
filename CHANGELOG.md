@@ -261,3 +261,12 @@ Audit terstruktur beserta hash isi staged dan diff: [2026-12-04-21-43-23-903049.
 | 2026-12-04 21:42:43 +07:00 | `src/server.js` | — | 39–39 | import dan app.listen: startNotifier | modified |
 | 2026-12-04 21:42:43 +07:00 | `src/server.js` | — | 1066–1066 | import dan app.listen: startNotifier | modified |
 | 2026-12-04 21:42:42 +07:00 | `test/notifier.test.js` | — | 1–110 | pengujian notifikasi | added |
+
+## [2026-12-04 21:52:04 +07:00] — Aktifkan notifikasi instan di server
+
+Perubahan operasional di VPS pada kode `e9b17c6`; tidak ada file kode yang berubah.
+
+- Akun MariaDB `ubuntu@localhost` (autentikasi unix_socket, tanpa password) dengan SELECT per kolom pada tabel sumber `quic1934_upgrade` dan `quic1934_lppai`.
+- Variabel `NOTIFY_*` ditambahkan ke `.env` server; salinan sebelumnya di `/home/ubuntu/vps-backups/`. Layanan `wa-maktab` di-restart.
+- Verifikasi: 10 sumber terbaca; layanan aktif; 2 notifikasi pencarian pertama berstatus `sent`. Penerimaan di ponsel belum dikonfirmasi.
+- Mematikan: ubah `NOTIFY_ENABLED=0`, lalu `sudo systemctl restart wa-maktab`.
