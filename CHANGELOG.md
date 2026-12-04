@@ -403,3 +403,38 @@ Perubahan operasional atas persetujuan pengguna; tidak ada file kode yang beruba
 - `NOTIFY_VISIT_LOG=/var/log/nginx/wa-visits.log` ditambahkan ke `.env`; `wa-maktab` di-restart.
 - Verifikasi: tiga web HTTP 200, query string uji tidak tercatat, laporan 22.28–22.33 WIB berstatus `sent` dan memuat tabel kunjungan. Pembacaan setelah rotasi log harian belum teramati di server.
 - Melepas: hapus berkas conf.d tersebut, reload nginx, dan kosongkan `NOTIFY_VISIT_LOG`.
+
+## [2026-12-04 22:44:09 +07:00] — Abaikan aktivitas admin pada laporan
+
+Waktu pencatatan: **2026-12-04 22:44:09 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `d34daa3`.
+
+Alasan: pengguna meminta aktivitas dan kunjungan admin diabaikan. Login admin LPPAI tetap diringkas satu baris berisi IP demi keamanan; Login As diabaikan; nginx melewati cookie wa_skip dan maktabah_admin_session.
+
+Verifikasi: Sintaks JavaScript dan 14 pengujian lulus; git diff --check lulus. nginx diuji saat pemasangan.
+
+Audit: [2026-12-04-22-44-09-4edb7f.json](docs/change-audit/2026-12-04-22-44-09-4edb7f.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-04 22:43:24 +07:00 | `deploy/nginx-wa-visits.conf` | 25–25 | 25–26 | map wa_visit | modified |
+| 2026-12-04 22:43:24 +07:00 | `deploy/nginx-wa-visits.conf` | 27–27 | 28–28 | map wa_visit | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | — | 40–41 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 44–44 | 46–46 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 59–59 | 61–61 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 63–63 | 65–65 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 112–112 | 114–114 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 114–114 | 116–116 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 119–119 | 121–121 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 128–128 | 130–130 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 131–131 | 133–133 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 141–141 | 143–143 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 143–144 | 145–150 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 156–157 | 162–164 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 159–160 | 166–168 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 162–162 | 170–170 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 166–166 | 174–174 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | — | 201–208 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 227–227 | 243–244 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 229–230 | 246–247 | isAdmin, buildSources, adminSection, buildReport | modified |
+| 2026-12-04 22:43:24 +07:00 | `test/notifier.test.js` | 14–14 | 14–14 | pengujian admin | modified |
+| 2026-12-04 22:43:24 +07:00 | `test/notifier.test.js` | — | 124–151 | pengujian admin | modified |

@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-04 22:44:09 +07:00",
+  "title": "Abaikan aktivitas admin pada laporan",
+  "baseCommit": "d34daa390a9e59907b83bd69c12226e54fde90c4",
+  "checks": "Sintaks JavaScript dan 14 pengujian lulus; git diff --check lulus. nginx diuji saat pemasangan.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": "deploy/nginx-wa-visits.conf",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:43:24 +07:00",
+      "stagedSha256": "bc1ad44b9162e651405cbeb312ea8cd7373400ab5fed6ab1af437e0f02999b6b",
+      "diffSha256": "5cfd1313d4eeb2dd88c58b3d2e98d7153d760c61600a17cb90a408a7c941b0b7",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 25,
+            "count": 1
+          },
+          "after": {
+            "line": 25,
+            "count": 2
+          },
+          "section": "map wa_visit"
+        },
+        {
+          "before": {
+            "line": 27,
+            "count": 1
+          },
+          "after": {
+            "line": 28,
+            "count": 1
+          },
+          "section": "map wa_visit"
+        }
+      ]
+    },
+    {
+      "file": "src/notifier.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:43:24 +07:00",
+      "stagedSha256": "0e51c9b539e07c37ee03338669bb9f55f74db618396d74a1de24913f0fd21483",
+      "diffSha256": "f85b3aec59e12b795e8d7ab89392aca5d0daa6a93e3c09e357b46d525a29a375",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 39,
+            "count": 0
+          },
+          "after": {
+            "line": 40,
+            "count": 2
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 44,
+            "count": 1
+          },
+          "after": {
+            "line": 46,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 59,
+            "count": 1
+          },
+          "after": {
+            "line": 61,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 63,
+            "count": 1
+          },
+          "after": {
+            "line": 65,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 112,
+            "count": 1
+          },
+          "after": {
+            "line": 114,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 114,
+            "count": 1
+          },
+          "after": {
+            "line": 116,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 119,
+            "count": 1
+          },
+          "after": {
+            "line": 121,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 128,
+            "count": 1
+          },
+          "after": {
+            "line": 130,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 131,
+            "count": 1
+          },
+          "after": {
+            "line": 133,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 141,
+            "count": 1
+          },
+          "after": {
+            "line": 143,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 143,
+            "count": 2
+          },
+          "after": {
+            "line": 145,
+            "count": 6
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 156,
+            "count": 2
+          },
+          "after": {
+            "line": 162,
+            "count": 3
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 159,
+            "count": 2
+          },
+          "after": {
+            "line": 166,
+            "count": 3
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 162,
+            "count": 1
+          },
+          "after": {
+            "line": 170,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 166,
+            "count": 1
+          },
+          "after": {
+            "line": 174,
+            "count": 1
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 192,
+            "count": 0
+          },
+          "after": {
+            "line": 201,
+            "count": 8
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 227,
+            "count": 1
+          },
+          "after": {
+            "line": 243,
+            "count": 2
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        },
+        {
+          "before": {
+            "line": 229,
+            "count": 2
+          },
+          "after": {
+            "line": 246,
+            "count": 2
+          },
+          "section": "isAdmin, buildSources, adminSection, buildReport"
+        }
+      ]
+    },
+    {
+      "file": "test/notifier.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:43:24 +07:00",
+      "stagedSha256": "c4e333f136bc661f339f1758baa543add96adb0f8839bebf43dd062b65d184b1",
+      "diffSha256": "e038a300b04c185f0a4942039c76f7601969723f7bf9e6027cf79962becee399",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 14,
+            "count": 1
+          },
+          "after": {
+            "line": 14,
+            "count": 1
+          },
+          "section": "pengujian admin"
+        },
+        {
+          "before": {
+            "line": 123,
+            "count": 0
+          },
+          "after": {
+            "line": 124,
+            "count": 28
+          },
+          "section": "pengujian admin"
+        }
+      ]
+    }
+  ]
+}

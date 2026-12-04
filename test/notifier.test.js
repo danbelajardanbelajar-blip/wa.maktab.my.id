@@ -11,7 +11,7 @@ function fixture(t) {
   const maktabDb = path.join(directory, 'maktab.db');
   const db = new DatabaseSync(maktabDb);
   db.exec(`
-    CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT);
+    CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, role TEXT DEFAULT 'user');
     CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, mode TEXT, result_count INTEGER, ip TEXT, user_id INTEGER);
     CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT, ip TEXT, user_id INTEGER);
     CREATE TABLE visitor_message_threads (id INTEGER PRIMARY KEY, name TEXT, ip TEXT);
@@ -119,6 +119,34 @@ test('kunjungan dibaca sejak posisi terakhir, bertahan saat log dirotasi', async
   assert.equal(sent.length, 2);
   assert.match(sent[1], /maktab\.my\.id +1 +1/);
   assert.match(sent[1], /lppai\.quizb +1 +1/);
+});
+
+test('aktivitas admin diabaikan, login admin hanya diringkas', async t => {
+  const { db, notifier, sent } = fixture(t);
+  await notifier.tick();
+  db.exec(`
+    INSERT INTO users (id, name, email, role) VALUES (1, 'Bos', 'bos@example.test', 'admin');
+    INSERT INTO search_logs (query, result_count, ip, user_id) VALUES ('rahasia-admin', 1, '10.0.0.9', 1);
+    INSERT INTO ask_logs (question, ip, user_id) VALUES ('tanya-admin', '10.0.0.9', 1);
+  `);
+  await notifier.tick();
+  assert.equal(sent.length, 0);
+
+  const sources = buildSources({ quizbDb: 'quizb', lppaiDb: 'lppai' });
+  assert.equal(sources['quizb.user'].format([{ role: 'admin' }]).length, 0);
+  assert.equal(sources['quizb.attempt'].format([{ is_admin: 1 }, { role: 'pengajar' }]).length, 1);
+  assert.equal(sources['quizb.question'].format([{ quiz_id: 1, is_admin: 1 }]).length, 0);
+  assert.equal(sources['lppai.cbt_rpl'].format([{ role: 'admin' }]).length, 0);
+  const logins = sources['lppai.login'].format([
+    { status: 'success', role: 'admin', ip: '10.1.1.1', name: 'Bos' },
+    { status: 'success', role: 'mahasiswa', ip: '10.1.1.2', note: 'Login As oleh Admin (ID: 1)' },
+    { status: 'success', role: 'dosen', ip: '10.1.1.3', name: 'Dosen' },
+  ]);
+  assert.deepEqual(logins.map(login => login.source), ['admin.lppai', undefined]);
+  const [report] = buildReport(logins.map((login, id) => ({ id, source: 'lppai.login', ...login })), 0, 300);
+  assert.match(report.text, /LPPAI login +1 +1/);
+  assert.match(report.text, /Login admin LPPAI\*: IP 10\.1\.1\.1 \(1×\)/);
+  assert.doesNotMatch(report.text, /Bos|10\.1\.1\.2/);
 });
 
 test('laporan besar dibatasi tiga pesan dan semua kejadian ditandai', () => {

@@ -37,11 +37,13 @@ const CATEGORIES = [
 ];
 
 const item = (row, text, n = 1) => ({ ip: clean(row.ip, 45), text, n });
+// Kejadian dari akun atau sesi admin tidak dilaporkan.
+const isAdmin = row => row.role === 'admin' || Number(row.is_admin) === 1;
 const each = format => rows => rows.map(format).filter(Boolean);
 
 function formatQuestions(rows) {
   const groups = new Map();
-  for (const row of rows) {
+  for (const row of rows.filter(row => !isAdmin(row))) {
     const key = `${row.quiz_id}|${row.ip || ''}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);
@@ -56,11 +58,11 @@ const lppaiAttempt = (db, table) => ({
   max: `SELECT JSON_OBJECT('id', COALESCE(MAX(id), 0)) FROM ${db}.${table}`,
   // Tabel CBT tidak menyimpan IP; dipakai IP login berhasil terakhir milik peserta.
   rows: after => `SELECT JSON_OBJECT('id', a.id, 'name', u.nama_lengkap, 'nim', u.nim,
-      'ip', (SELECT g.ip_address FROM ${db}.user_login_logs g
+      'role', u.role, 'ip', (SELECT g.ip_address FROM ${db}.user_login_logs g
         WHERE g.user_id = a.user_id AND g.status = 'success' ORDER BY g.id DESC LIMIT 1))
     FROM ${db}.${table} a LEFT JOIN ${db}.users u ON u.id = a.user_id
     WHERE a.id > ${after} ORDER BY a.id LIMIT ${BATCH}`,
-  format: each(row => item(row, `${clean(row.name, 60)} (${clean(row.nim, 30)})`)),
+  format: each(row => !isAdmin(row) && item(row, `${clean(row.name, 60)} (${clean(row.nim, 30)})`)),
 });
 
 const sqlite = (table, select, format) => ({
@@ -109,14 +111,14 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
     sources['quizb.user'] = {
       type: 'mysql',
       max: max('users'),
-      rows: after => `SELECT JSON_OBJECT('id', u.id, 'name', u.name, 'email', u.email, 'ip', i.ip)
+      rows: after => `SELECT JSON_OBJECT('id', u.id, 'name', u.name, 'email', u.email, 'role', u.role, 'is_admin', i.is_admin, 'ip', i.ip)
         FROM ${q}.users u ${ip('user', 'u')} WHERE u.id > ${after} ORDER BY u.id LIMIT ${BATCH}`,
-      format: each(row => item(row, `${clean(row.name, 60)} (${clean(row.email, 60)})`)),
+      format: each(row => !isAdmin(row) && item(row, `${clean(row.name, 60)} (${clean(row.email, 60)})`)),
     };
     sources['quizb.question'] = {
       type: 'mysql',
       max: max('questions'),
-      rows: after => `SELECT JSON_OBJECT('id', s.id, 'quiz_id', s.quiz_id, 'title', z.title, 'question_text', s.question_text, 'ip', i.ip)
+      rows: after => `SELECT JSON_OBJECT('id', s.id, 'quiz_id', s.quiz_id, 'title', z.title, 'question_text', s.question_text, 'is_admin', i.is_admin, 'ip', i.ip)
         FROM ${q}.questions s LEFT JOIN ${q}.quizzes z ON z.id = s.quiz_id ${ip('question', 's')}
         WHERE s.id > ${after} ORDER BY s.id LIMIT ${BATCH}`,
       format: formatQuestions,
@@ -125,10 +127,10 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
       type: 'mysql',
       max: max('attempts'),
       rows: after => `SELECT JSON_OBJECT('id', a.id, 'name', COALESCE(u.name, a.player_name), 'title', z.title,
-          'score', a.score, 'total', a.total_points, 'ip', i.ip)
+          'score', a.score, 'total', a.total_points, 'role', u.role, 'is_admin', i.is_admin, 'ip', i.ip)
         FROM ${q}.attempts a LEFT JOIN ${q}.users u ON u.id = a.user_id LEFT JOIN ${q}.quizzes z ON z.id = a.quiz_id
         ${ip('attempt', 'a')} WHERE a.id > ${after} ORDER BY a.id LIMIT ${BATCH}`,
-      format: each(row => item(row,
+      format: each(row => !isAdmin(row) && item(row,
         `${clean(row.name || 'Tamu', 40)}, ${clean(row.title, 50)}, nilai ${row.score ?? '-'}`)),
     };
   }
@@ -138,10 +140,14 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
       type: 'mysql',
       max: `SELECT JSON_OBJECT('id', COALESCE(MAX(id), 0)) FROM ${l}.user_login_logs`,
       rows: after => `SELECT JSON_OBJECT('id', id, 'name', nama_lengkap, 'username', username, 'role', role,
-          'status', status, 'ip', ip_address)
+          'status', status, 'note', keterangan, 'ip', ip_address)
         FROM ${l}.user_login_logs WHERE id > ${after} ORDER BY id LIMIT ${BATCH}`,
-      format: each(row => row.status === 'success'
-        && item(row, `${clean(row.name || row.username, 50)} (${clean(row.role, 20)})`)),
+      format: each(row => {
+        // "Login As" adalah aktivitas admin; login admin sendiri tetap diringkas demi keamanan.
+        if (row.status !== 'success' || String(row.note || '').startsWith('Login As oleh Admin')) return false;
+        const event = item(row, `${clean(row.name || row.username, 50)} (${clean(row.role, 20)})`);
+        return isAdmin(row) ? { ...event, source: 'admin.lppai' } : event;
+      }),
     };
     sources['lppai.cbt_rpl'] = lppaiAttempt(l, 'tutorial_rpl_cbt_attempts');
     sources['lppai.cbt_pretes'] = lppaiAttempt(l, 'pretes_cbt_attempts');
@@ -153,17 +159,19 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
     each(row => row.sender === 'visitor' && item(row,
       `${clean(row.name || 'Pengunjung', 40)}: ${clean(row.body, 200)}${row.attachment_name ? ` [lampiran ${clean(row.attachment_name, 40)}]` : ''}`)));
     sources['maktab.search'] = sqlite('search_logs', after =>
-      `SELECT id, query, result_count, ip FROM search_logs WHERE id > ${after} ORDER BY id`,
-    each(row => item(row, `${clean(row.query, 60)} [${row.result_count ?? '-'}]`)));
+      `SELECT s.id, s.query, s.result_count, s.ip, u.role FROM search_logs s LEFT JOIN users u ON u.id = s.user_id
+      WHERE s.id > ${after} ORDER BY s.id`,
+    each(row => !isAdmin(row) && item(row, `${clean(row.query, 60)} [${row.result_count ?? '-'}]`)));
     sources['maktab.ask'] = sqlite('ask_logs', after =>
-      `SELECT id, question, ip FROM ask_logs WHERE id > ${after} ORDER BY id`,
-    each(row => item(row, clean(row.question, 100))));
+      `SELECT a.id, a.question, a.ip, u.role FROM ask_logs a LEFT JOIN users u ON u.id = a.user_id
+      WHERE a.id > ${after} ORDER BY a.id`,
+    each(row => !isAdmin(row) && item(row, clean(row.question, 100))));
     sources['maktab.user'] = sqlite('users', after =>
-      `SELECT u.id, u.name, u.email, COALESCE(
+      `SELECT u.id, u.name, u.email, u.role, COALESCE(
         (SELECT s.ip FROM search_logs s WHERE s.user_id = u.id AND s.ip IS NOT NULL ORDER BY s.id DESC LIMIT 1),
         (SELECT a.ip FROM ask_logs a WHERE a.user_id = u.id AND a.ip IS NOT NULL ORDER BY a.id DESC LIMIT 1)) AS ip
       FROM users u WHERE u.id > ${after} ORDER BY u.id`,
-    each(row => item(row, `${clean(row.name, 60)} (${clean(row.email, 60)})`)));
+    each(row => !isAdmin(row) && item(row, `${clean(row.name, 60)} (${clean(row.email, 60)})`)));
   }
   if (visitLog) sources.visit = { type: 'log', path: visitLog, format: formatVisits };
   return sources;
@@ -188,6 +196,14 @@ function visitSection(visits) {
     return row(label, own.length, byIp.size);
   });
   return ['', '```', row('Kunjungan', 'Hit', 'IP'), '-'.repeat(25), ...table, '```', ...top].join('\n');
+}
+
+function adminSection(logins) {
+  if (!logins.length) return '';
+  const byIp = new Map();
+  for (const login of logins) byIp.set(login.ip, (byIp.get(login.ip) || 0) + 1);
+  const list = [...byIp].slice(0, 10).map(([ip, total]) => `IP ${ip} (${total}×)`);
+  return `\n*Login admin LPPAI*: ${list.join(', ')}${byIp.size > 10 ? `, +${byIp.size - 10} IP lain` : ''}`;
 }
 
 function reportTable(events) {
@@ -224,10 +240,11 @@ function detailLines(events) {
 
 export function buildReport(all, from, to) {
   const visits = all.filter(event => event.source.startsWith('visit.'));
-  const events = all.filter(event => !event.source.startsWith('visit.'));
+  const logins = all.filter(event => event.source.startsWith('admin.'));
+  const events = all.filter(event => !/^(visit|admin)\./.test(event.source));
   const parts = [];
-  const head = `*Laporan ${wibTime(from)}–${wibTime(to)} WIB*\n${reportTable(events)}${visitSection(visits)}`;
-  let part = { text: head, ids: visits.map(visit => visit.id), title: '' };
+  const head = `*Laporan ${wibTime(from)}–${wibTime(to)} WIB*\n${reportTable(events)}${visitSection(visits)}${adminSection(logins)}`;
+  let part = { text: head, ids: [...visits, ...logins].map(event => event.id), title: '' };
   let omitted = 0;
   const skipped = [];
   for (const line of detailLines(events)) {
