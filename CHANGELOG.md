@@ -438,3 +438,12 @@ Audit: [2026-12-04-22-44-09-4edb7f.json](docs/change-audit/2026-12-04-22-44-09-4
 | 2026-12-04 22:43:24 +07:00 | `src/notifier.js` | 229–230 | 246–247 | isAdmin, buildSources, adminSection, buildReport | modified |
 | 2026-12-04 22:43:24 +07:00 | `test/notifier.test.js` | 14–14 | 14–14 | pengujian admin | modified |
 | 2026-12-04 22:43:24 +07:00 | `test/notifier.test.js` | — | 124–151 | pengujian admin | modified |
+
+## [2026-12-04 22:45:03 +07:00] — Pasang penyaringan admin di server
+
+Perubahan operasional atas persetujuan pengguna.
+
+- Kolom `notify_event_ips.is_admin` ditambahkan; akun `ubuntu` diberi SELECT atas kolom itu, `role` pada kedua tabel users, dan `keterangan` pada log login LPPAI.
+- Server: QuizB `cf3617e`, LPPAI `a695fbc`, wa.maktab `8ef5ad8`; konfigurasi nginx diperbarui (salinan lama `/home/ubuntu/vps-backups/wa-visits.conf.bak`).
+- Verifikasi: uji PHP lulus di server; 11 sumber terbaca; enam kunjungan bercookie admin tidak menambah log, satu kunjungan biasa menambah satu baris; QuizB dan LPPAI menghapus cookie `wa_skip` untuk non-admin.
+- Belum teramati: pemasangan cookie pada sesi admin sungguhan.
