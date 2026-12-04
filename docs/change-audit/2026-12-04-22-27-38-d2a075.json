@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-04 22:27:38 +07:00",
+  "title": "Tambah ringkasan kunjungan halaman ke laporan",
+  "baseCommit": "5b767d3fcedf3384366acca1abbe717c6eb9abc3",
+  "checks": "Sintaks JavaScript dan 13 pengujian lulus; git diff --check lulus. Konfigurasi nginx diuji saat pemasangan.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": ".env.example",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:27:19 +07:00",
+      "stagedSha256": "d705feb26a2a9263b39522bdf329b95bc2d4bf524d3c1c7be63ebd286397fd18",
+      "diffSha256": "413b02aeb1fe2a616e135216c0100b75b160fd59b272b1cf1364978490ec5c90",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 20,
+            "count": 0
+          },
+          "after": {
+            "line": 21,
+            "count": 2
+          },
+          "section": "NOTIFY_VISIT_LOG"
+        }
+      ]
+    },
+    {
+      "file": "deploy/nginx-wa-visits.conf",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-04 22:27:19 +07:00",
+      "stagedSha256": "3e6eb395ad0b763615d17edad8ac46fe3907799ae20cefa586ff9d3f6663a869",
+      "diffSha256": "bb8df9325249a8cc0748cf17f6826c7db2264ef48182988e0126c6f2a15f1be8",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 30
+          },
+          "section": "log kunjungan"
+        }
+      ]
+    },
+    {
+      "file": "src/notifier.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:27:29 +07:00",
+      "stagedSha256": "cf49d8988670bb205e09b105f69f729212489cf7df738fb0960df4eb1401dee5",
+      "diffSha256": "1a4cd6d9b48b695e47ba09bed7f7e402369f74929b6c224d4bbc2484f833e633",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 15,
+            "count": 0
+          },
+          "after": {
+            "line": 16,
+            "count": 2
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 71,
+            "count": 1
+          },
+          "after": {
+            "line": 73,
+            "count": 27
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 139,
+            "count": 0
+          },
+          "after": {
+            "line": 168,
+            "count": 1
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 144,
+            "count": 0
+          },
+          "after": {
+            "line": 174,
+            "count": 19
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 177,
+            "count": 1
+          },
+          "after": {
+            "line": 225,
+            "count": 3
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 179,
+            "count": 1
+          },
+          "after": {
+            "line": 229,
+            "count": 2
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 264,
+            "count": 0
+          },
+          "after": {
+            "line": 316,
+            "count": 31
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 265,
+            "count": 0
+          },
+          "after": {
+            "line": 348,
+            "count": 1
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 277,
+            "count": 1
+          },
+          "after": {
+            "line": 360,
+            "count": 1
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 343,
+            "count": 0
+          },
+          "after": {
+            "line": 427,
+            "count": 1
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        },
+        {
+          "before": {
+            "line": 374,
+            "count": 0
+          },
+          "after": {
+            "line": 459,
+            "count": 6
+          },
+          "section": "formatVisits, readLines, visitSection, buildReport, collectLog, checkSources"
+        }
+      ]
+    },
+    {
+      "file": "test/notifier.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:27:19 +07:00",
+      "stagedSha256": "e06875930fcb542634d6dc4fab2c5abdce612d2537b5c863110e9b808f0d9b95",
+      "diffSha256": "d1e8a2ca62719ff417633976e03f5a940d9452de3c3c9512eb541b6bd5adf095",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 2,
+            "count": 1
+          },
+          "after": {
+            "line": 2,
+            "count": 1
+          },
+          "section": "pengujian kunjungan"
+        },
+        {
+          "before": {
+            "line": 93,
+            "count": 0
+          },
+          "after": {
+            "line": 94,
+            "count": 30
+          },
+          "section": "pengujian kunjungan"
+        }
+      ]
+    }
+  ]
+}

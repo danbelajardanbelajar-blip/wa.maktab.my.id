@@ -13,6 +13,8 @@ const WINDOW_SECONDS = 24 * 3600 - 300;
 const PART_LIMIT = 3800;
 const MAX_PARTS = 3;
 const KEEP_SECONDS = 7 * 86400;
+const LOG_CHUNK = 4 * 1024 * 1024;
+const SITES = [['quizb', 'quizb.my.id'], ['maktab', 'maktab.my.id'], ['lppai', 'lppai.quizb']];
 
 export function clean(value, limit = 200) {
   const text = String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -68,7 +70,33 @@ const sqlite = (table, select, format) => ({
   format,
 });
 
-export function buildSources({ quizbDb, lppaiDb, maktabDb }) {
+// Diperkecil karena nomor inode (terutama di Windows) dapat melampaui bilangan bulat aman.
+const fileId = stat => stat.ino % 2147483647;
+
+function formatVisits(rows) {
+  return rows.filter(row => SITES.some(([site]) => site === row.site))
+    .map(row => ({ ...item(row, clean(row.path, 60)), source: `visit.${row.site}` }));
+}
+
+// Membaca baris lengkap sejak posisi terakhir; mengembalikan posisi baru.
+function readLines(file, offset) {
+  const handle = fs.openSync(file, 'r');
+  try {
+    const size = fs.fstatSync(handle).size;
+    const buffer = Buffer.alloc(Math.min(Math.max(size - offset, 0), LOG_CHUNK));
+    const length = fs.readSync(handle, buffer, 0, buffer.length, offset);
+    const end = buffer.subarray(0, length).lastIndexOf(10) + 1;
+    const rows = [];
+    for (const line of buffer.toString('utf8', 0, end).split('\n')) {
+      try { if (line) rows.push(JSON.parse(line)); } catch { /* Baris rusak dilewati. */ }
+    }
+    return { rows, offset: offset + end };
+  } finally {
+    fs.closeSync(handle);
+  }
+}
+
+export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
   const sources = {};
   for (const name of [quizbDb, lppaiDb]) {
     if (name && !/^\w+$/.test(name)) throw new Error(`Nama database tidak valid: ${name}`);
@@ -137,10 +165,30 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb }) {
       FROM users u WHERE u.id > ${after} ORDER BY u.id`,
     each(row => item(row, `${clean(row.name, 60)} (${clean(row.email, 60)})`)));
   }
+  if (visitLog) sources.visit = { type: 'log', path: visitLog, format: formatVisits };
   return sources;
 }
 
 const wibTime = seconds => new Date((seconds + 7 * 3600) * 1000).toISOString().slice(11, 16).replace(':', '.');
+
+function visitSection(visits) {
+  if (!visits.length) return '';
+  const row = (label, total, ips) => `${label.padEnd(16)}${String(total).padStart(5)}${String(ips).padStart(4)}`;
+  const top = [];
+  const table = SITES.map(([site, label]) => {
+    const own = visits.filter(visit => visit.source === `visit.${site}`);
+    const byIp = new Map();
+    for (const visit of own) {
+      if (!byIp.has(visit.ip)) byIp.set(visit.ip, []);
+      byIp.get(visit.ip).push(visit.text);
+    }
+    const busiest = [...byIp].sort((a, b) => b[1].length - a[1].length).slice(0, 5);
+    if (busiest.length) top.push(`*Pengunjung teratas ${label}*`,
+      ...busiest.map(([ip, paths]) => `• IP ${ip} (${paths.length}×): ${[...new Set(paths)].slice(0, 2).join(', ')}`));
+    return row(label, own.length, byIp.size);
+  });
+  return ['', '```', row('Kunjungan', 'Hit', 'IP'), '-'.repeat(25), ...table, '```', ...top].join('\n');
+}
 
 function reportTable(events) {
   const row = (label, total, ips) => `${label.padEnd(16)}${String(total).padStart(5)}${String(ips).padStart(4)}`;
@@ -174,9 +222,12 @@ function detailLines(events) {
   return result;
 }
 
-export function buildReport(events, from, to) {
+export function buildReport(all, from, to) {
+  const visits = all.filter(event => event.source.startsWith('visit.'));
+  const events = all.filter(event => !event.source.startsWith('visit.'));
   const parts = [];
-  let part = { text: `*Laporan ${wibTime(from)}–${wibTime(to)} WIB*\n${reportTable(events)}`, ids: [], title: '' };
+  const head = `*Laporan ${wibTime(from)}–${wibTime(to)} WIB*\n${reportTable(events)}${visitSection(visits)}`;
+  let part = { text: head, ids: visits.map(visit => visit.id), title: '' };
   let omitted = 0;
   const skipped = [];
   for (const line of detailLines(events)) {
@@ -262,7 +313,39 @@ export function createNotifier({
     }
   }
 
+  const store = (key, events) => {
+    for (const event of events) enqueue.run(event.source || key, event.ip, event.text, event.n, now());
+  };
+
+  function collectLog(key, source) {
+    const stat = fs.statSync(source.path);
+    let offset = getMark.get(key)?.last_id;
+    const inode = getMark.get(`${key}.inode`)?.last_id;
+    let rows = [];
+    if (offset === undefined) {
+      offset = stat.size;
+    } else {
+      if (inode !== fileId(stat)) {
+        // Log baru dirotasi: habiskan dulu sisa berkas lama.
+        const old = `${source.path}.1`;
+        if (fs.existsSync(old) && fileId(fs.statSync(old)) === inode) rows = readLines(old, offset).rows;
+        offset = 0;
+      } else if (stat.size < offset) {
+        offset = 0;
+      }
+      const next = readLines(source.path, offset);
+      rows = rows.concat(next.rows);
+      offset = next.offset;
+    }
+    transaction(() => {
+      store(key, source.format(rows));
+      setMark.run(key, offset);
+      setMark.run(`${key}.inode`, fileId(stat));
+    });
+  }
+
   async function collectOne(key, source) {
+    if (source.type === 'log') return collectLog(key, source);
     const maxId = Number((await query(source, source.max))[0]?.id || 0);
     const mark = getMark.get(key)?.last_id;
     // Pertama kali (atau log sumber dikosongkan): mulai dari data terbaru, riwayat tidak dikirim.
@@ -274,7 +357,7 @@ export function createNotifier({
     const rows = await query(source, source.rows(Number(mark)));
     if (!rows.length) return;
     transaction(() => {
-      for (const event of source.format(rows)) enqueue.run(key, event.ip, event.text, event.n, now());
+      store(key, source.format(rows));
       setMark.run(key, Number(rows[rows.length - 1].id));
     });
   }
@@ -341,6 +424,7 @@ export function readConfig(env = process.env) {
     maktabDb: env.NOTIFY_MAKTAB_DB || '',
     mysqlBin: env.NOTIFY_MYSQL_BIN || 'mysql',
     mysqlDefaults: env.NOTIFY_MYSQL_DEFAULTS || '',
+    visitLog: env.NOTIFY_VISIT_LOG || '',
     intervalSeconds: Math.max(60, Number(env.NOTIFY_INTERVAL_SECONDS) || 300),
   };
 }
@@ -372,6 +456,12 @@ export async function checkSources(config = readConfig(), log = console) {
   let failed = 0;
   for (const [key, source] of Object.entries(buildSources(config))) {
     try {
+      if (source.type === 'log') {
+        const { size } = fs.statSync(source.path);
+        const events = source.format(readLines(source.path, Math.max(0, size - 65536)).rows);
+        log.log(`OK    ${key}: log terbaca, ${events.length} kunjungan terbaru`);
+        continue;
+      }
       const maxId = Number((await query(source, source.max))[0]?.id || 0);
       const rows = maxId ? await query(source, source.rows(Math.max(0, maxId - 5))) : [];
       log.log(`OK    ${key}: id terakhir ${maxId}, ${rows.length} baris contoh, ${source.format(rows).length} kejadian, ${source.format(rows).filter(event => event.ip !== '-').length} ber-IP`);

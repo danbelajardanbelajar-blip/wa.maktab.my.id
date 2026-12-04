@@ -366,3 +366,31 @@ Audit: [2026-12-04-22-22-51-44a107.json](docs/change-audit/2026-12-04-22-22-51-4
 | 2026-12-04 22:22:42 +07:00 | `test/notifier.test.js` | 49–50 | 48–50 | pengujian laporan | modified |
 | 2026-12-04 22:22:42 +07:00 | `test/notifier.test.js` | 55–56 | 55–56 | pengujian laporan | modified |
 | 2026-12-04 22:22:42 +07:00 | `test/notifier.test.js` | — | 60–61 | pengujian laporan | modified |
+
+## [2026-12-04 22:27:38 +07:00] — Tambah ringkasan kunjungan halaman ke laporan
+
+Waktu pencatatan: **2026-12-04 22:27:38 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `5b767d3`.
+
+Alasan: pengguna meminta data kunjungan quizb.my.id, maktab.my.id, dan lppai.quizb.my.id. nginx mencatat GET halaman HTML non-bot tanpa query string ke wa-visits.log; laporan menampilkan hit, IP unik, dan lima IP teratas per web.
+
+Verifikasi: Sintaks JavaScript dan 13 pengujian lulus; git diff --check lulus. Konfigurasi nginx diuji saat pemasangan.
+
+Audit: [2026-12-04-22-27-38-d2a075.json](docs/change-audit/2026-12-04-22-27-38-d2a075.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-04 22:27:19 +07:00 | `.env.example` | — | 21–22 | NOTIFY_VISIT_LOG | modified |
+| 2026-12-04 22:27:19 +07:00 | `deploy/nginx-wa-visits.conf` | — | 1–30 | log kunjungan | added |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 16–17 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | 71–71 | 73–99 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 168–168 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 174–192 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | 177–177 | 225–227 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | 179–179 | 229–230 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 316–346 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 348–348 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | 277–277 | 360–360 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 427–427 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:29 +07:00 | `src/notifier.js` | — | 459–464 | formatVisits, readLines, visitSection, buildReport, collectLog, checkSources | modified |
+| 2026-12-04 22:27:19 +07:00 | `test/notifier.test.js` | 2–2 | 2–2 | pengujian kunjungan | modified |
+| 2026-12-04 22:27:19 +07:00 | `test/notifier.test.js` | — | 94–123 | pengujian kunjungan | modified |

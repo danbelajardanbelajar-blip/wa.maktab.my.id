@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -89,6 +89,36 @@ test('jendela tertutup menahan laporan lalu mengirim gabungannya', async t => {
   await notifier.tick();
   assert.equal(sent.length, 1);
   assert.match(sent[0], /Maktab tanya AI +3/);
+});
+
+test('kunjungan dibaca sejak posisi terakhir, bertahan saat log dirotasi', async t => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'wa-visit-'));
+  const visitLog = path.join(directory, 'visits.log');
+  const line = (site, ip, page) => `${JSON.stringify({ site, ip, path: page })}\n`;
+  writeFileSync(visitLog, line('quizb', '10.9.9.9', '/lama'));
+  const sent = [];
+  const notifier = createNotifier({
+    statePath: path.join(directory, 'notify.db'), sources: buildSources({ visitLog }),
+    query: createQuery({}), send: async body => sent.push(body),
+    lastInbound: () => 1000, now: () => 1000, delayMs: 0, log: { warn() {}, error() {} },
+  });
+  t.after(() => { notifier.close(); rmSync(directory, { recursive: true, force: true }); });
+  await notifier.tick();
+  appendFileSync(visitLog, `${line('quizb', '10.0.0.1', '/')}${line('quizb', '10.0.0.1', '/a')}rusak\n{"site":"maktab"`);
+  await notifier.tick();
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /quizb\.my\.id +2 +1/);
+  assert.match(sent[0], /IP 10\.0\.0\.1 \(2×\): \/, \/a/);
+  assert.match(sent[0], /Total +0/);
+  assert.doesNotMatch(sent[0], /lama/);
+  appendFileSync(visitLog, ',"ip":"10.0.0.2","path":"/b"}\n');
+  renameSync(visitLog, `${visitLog}.1`);
+  writeFileSync(visitLog, line('lppai', '10.0.0.3', '/c'));
+  await notifier.tick();
+  await notifier.tick();
+  assert.equal(sent.length, 2);
+  assert.match(sent[1], /maktab\.my\.id +1 +1/);
+  assert.match(sent[1], /lppai\.quizb +1 +1/);
 });
 
 test('laporan besar dibatasi tiga pesan dan semua kejadian ditandai', () => {
