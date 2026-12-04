@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { buildSources, createNotifier, createQuery } from '../src/notifier.js';
+import { buildReport, buildSources, createNotifier, createQuery } from '../src/notifier.js';
 
 function fixture(t) {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'wa-notify-'));
@@ -12,9 +12,10 @@ function fixture(t) {
   const db = new DatabaseSync(maktabDb);
   db.exec(`
     CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT);
-    CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, mode TEXT, result_count INTEGER);
-    CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT);
-    CREATE TABLE visitor_message_threads (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, mode TEXT, result_count INTEGER, ip TEXT);
+    CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT, ip TEXT);
+    CREATE TABLE visit_logs (id INTEGER PRIMARY KEY, user_id INTEGER, ip TEXT);
+    CREATE TABLE visitor_message_threads (id INTEGER PRIMARY KEY, name TEXT, ip TEXT);
     CREATE TABLE visitor_messages (id INTEGER PRIMARY KEY, thread_id INTEGER, sender TEXT, body TEXT, attachment_name TEXT);
     INSERT INTO search_logs (query, mode, result_count) VALUES ('riwayat lama', 'text', 1);
   `);
@@ -36,22 +37,27 @@ function fixture(t) {
   return { db, notifier, sent, clock, control };
 }
 
-test('riwayat tidak dikirim, data baru dikirim satu kali, balasan admin diabaikan', async t => {
+test('riwayat tidak dikirim, kejadian baru menjadi satu laporan bertabel dan ber-IP', async t => {
   const { db, notifier, sent } = fixture(t);
   await notifier.tick();
   assert.equal(sent.length, 0);
   db.exec(`
-    INSERT INTO visitor_message_threads (id, name) VALUES (1, 'Budi');
+    INSERT INTO visitor_message_threads (id, name, ip) VALUES (1, 'Budi', '10.0.0.1');
     INSERT INTO visitor_messages (thread_id, sender, body) VALUES (1, 'visitor', 'Halo admin'), (1, 'admin', 'Balasan');
-    INSERT INTO search_logs (query, mode, result_count) VALUES ('shalat', 'text', 12);
-    INSERT INTO ask_logs (question) VALUES ('Hukum wudhu?');
-    INSERT INTO users (name, email) VALUES ('Siti', 'siti@example.test');
+    INSERT INTO search_logs (query, result_count, ip) VALUES ('shalat', 12, '10.0.0.2'), ('zakat', 3, '10.0.0.2');
+    INSERT INTO ask_logs (question, ip) VALUES ('Hukum wudhu?', '10.0.0.3');
+    INSERT INTO users (id, name, email) VALUES (1, 'Siti', 'siti@example.test');
+    INSERT INTO visit_logs (user_id, ip) VALUES (1, '10.0.0.4');
   `);
   await notifier.tick();
   await notifier.tick();
-  assert.equal(sent.length, 4);
-  assert.match(sent.join('\n'), /Halo admin[\s\S]*shalat[\s\S]*Hukum wudhu\?[\s\S]*siti@example\.test/);
-  assert.doesNotMatch(sent.join('\n'), /Balasan|riwayat lama/);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /Maktab cari +2 +1\n/);
+  assert.match(sent[0], /Total +5/);
+  assert.match(sent[0], /IP 10\.0\.0\.1: Budi: Halo admin/);
+  assert.match(sent[0], /IP 10\.0\.0\.2: shalat \[12\]; zakat \[3\]/);
+  assert.match(sent[0], /IP 10\.0\.0\.4: Siti \(siti@example\.test\)/);
+  assert.doesNotMatch(sent[0], /Balasan|riwayat lama/);
 });
 
 test('gagal kirim dicoba lagi tanpa menggandakan', async t => {
@@ -64,26 +70,35 @@ test('gagal kirim dicoba lagi tanpa menggandakan', async t => {
   control.fail = false;
   await notifier.tick();
   await notifier.tick();
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 1);
 });
 
-test('jendela tertutup menahan pesan, antrean lama menjadi satu ringkasan', async t => {
+test('jendela tertutup menahan laporan lalu mengirim gabungannya', async t => {
   const { db, notifier, sent, clock, control } = fixture(t);
   await notifier.tick();
   control.inbound = clock.value - 90_000;
   db.exec("INSERT INTO ask_logs (question) VALUES ('satu'), ('dua')");
   await notifier.tick();
   clock.value += 4000;
-  await notifier.tick();
   db.exec("INSERT INTO ask_logs (question) VALUES ('tiga')");
-  await notifier.tick();
-  clock.value += 4000;
   await notifier.tick();
   assert.equal(sent.length, 0);
   control.inbound = clock.value;
   await notifier.tick();
   assert.equal(sent.length, 1);
-  assert.match(sent[0], /maktab\.ask: 3/);
+  assert.match(sent[0], /Maktab tanya AI +3/);
+});
+
+test('laporan besar dibatasi tiga pesan dan semua kejadian ditandai', () => {
+  const events = Array.from({ length: 600 }, (_, i) => ({
+    id: i + 1, source: 'maktab.search', ip: `10.0.${i % 250}.1`, text: 'x'.repeat(60), n: 1,
+  }));
+  const parts = buildReport(events, 0, 300);
+  assert.equal(parts.length, 3);
+  assert.ok(parts.every(part => part.text.length < 4096));
+  assert.equal(new Set(parts.flatMap(part => part.ids)).size, 600);
+  assert.match(parts[0].text, /Laporan 07\.00–07\.05 WIB/);
+  assert.match(parts[2].text, /tidak dirinci/);
 });
 
 test('log sumber yang dikosongkan tidak menghentikan notifikasi', async t => {
@@ -104,7 +119,8 @@ test('soal digabung per kuis dan login gagal tidak dikirim', () => {
     { id: 3, quiz_id: 8, title: 'Nahwu', question_text: 'C' },
   ]);
   assert.equal(questions.length, 2);
-  assert.match(questions[0], /Jumlah: 2\nSoal: A/);
+  assert.equal(questions[0].n, 2);
+  assert.match(questions[0].text, /Fikih: 2 soal, mis\. "A"/);
   assert.equal(sources['lppai.login'].format([{ id: 1, status: 'failed' }, { id: 2, status: 'success', name: 'Ali' }]).length, 1);
   assert.throws(() => buildSources({ quizbDb: 'a;drop' }));
 });

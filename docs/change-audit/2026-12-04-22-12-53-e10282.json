@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-04 22:12:53 +07:00",
+  "title": "Ubah notifikasi menjadi laporan 5 menit bertabel dan ber-IP",
+  "baseCommit": "9a9cb92fe2122dae1441c183582f064f41bdaaaf",
+  "checks": "Sintaks JavaScript dan 12 pengujian lulus; git diff --check lulus. Pemasangan di server diverifikasi terpisah.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": ".env.example",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:11:55 +07:00",
+      "stagedSha256": "6b514c054fdbef753fd6505a42ca0109e0271653e63b37752a157f96da0666bc",
+      "diffSha256": "3065b7772c4859b112bc7daf832e5bad51edc18251dbbb8d6413405a2898d24e",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 15,
+            "count": 1
+          },
+          "after": {
+            "line": 15,
+            "count": 1
+          },
+          "section": "NOTIFY_INTERVAL_SECONDS"
+        },
+        {
+          "before": {
+            "line": 23,
+            "count": 1
+          },
+          "after": {
+            "line": 23,
+            "count": 1
+          },
+          "section": "NOTIFY_INTERVAL_SECONDS"
+        }
+      ]
+    },
+    {
+      "file": "src/notifier.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:11:55 +07:00",
+      "stagedSha256": "3365b824c4dca7d3a4e32d04781d6b7eb1c2a45d3aefd5ac23a3c9cd88a55d0d",
+      "diffSha256": "b32c1beee857e053da9a867782ff4e9c1a17a8fcbba9dcddfc6a649478f987a4",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 1,
+            "count": 1
+          },
+          "after": {
+            "line": 1,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 12,
+            "count": 1
+          },
+          "after": {
+            "line": 12,
+            "count": 3
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 21,
+            "count": 1
+          },
+          "after": {
+            "line": 23,
+            "count": 15
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 25,
+            "count": 1
+          },
+          "after": {
+            "line": 41,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 27,
+            "count": 2
+          },
+          "after": {
+            "line": 43,
+            "count": 3
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 30,
+            "count": 5
+          },
+          "after": {
+            "line": 47,
+            "count": 3
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 37,
+            "count": 1
+          },
+          "after": {
+            "line": 52,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 39,
+            "count": 1
+          },
+          "after": {
+            "line": 53,
+            "count": 0
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 41,
+            "count": 1
+          },
+          "after": {
+            "line": 55,
+            "count": 4
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 44,
+            "count": 2
+          },
+          "after": {
+            "line": 61,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 62,
+            "count": 0
+          },
+          "after": {
+            "line": 79,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 66,
+            "count": 4
+          },
+          "after": {
+            "line": 84,
+            "count": 3
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 74,
+            "count": 2
+          },
+          "after": {
+            "line": 91,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 83,
+            "count": 1
+          },
+          "after": {
+            "line": 100,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 85,
+            "count": 4
+          },
+          "after": {
+            "line": 102,
+            "count": 3
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 97,
+            "count": 1
+          },
+          "after": {
+            "line": 113,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 99,
+            "count": 3
+          },
+          "after": {
+            "line": 115,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 103,
+            "count": 2
+          },
+          "after": {
+            "line": 118,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 107,
+            "count": 1
+          },
+          "after": {
+            "line": 122,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 110,
+            "count": 3
+          },
+          "after": {
+            "line": 125,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 114,
+            "count": 3
+          },
+          "after": {
+            "line": 128,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 118,
+            "count": 2
+          },
+          "after": {
+            "line": 131,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 121,
+            "count": 2
+          },
+          "after": {
+            "line": 134,
+            "count": 3
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 126,
+            "count": 0
+          },
+          "after": {
+            "line": 141,
+            "count": 62
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 157,
+            "count": 1
+          },
+          "after": {
+            "line": 233,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 160,
+            "count": 0
+          },
+          "after": {
+            "line": 237,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 162,
+            "count": 3
+          },
+          "after": {
+            "line": 239,
+            "count": 3
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 166,
+            "count": 1
+          },
+          "after": {
+            "line": 243,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 171,
+            "count": 2
+          },
+          "after": {
+            "line": 248,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 198,
+            "count": 1
+          },
+          "after": {
+            "line": 275,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 213,
+            "count": 19
+          },
+          "after": {
+            "line": 289,
+            "count": 0
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 233,
+            "count": 1
+          },
+          "after": {
+            "line": 291,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 236,
+            "count": 1
+          },
+          "after": {
+            "line": 295,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 241,
+            "count": 1
+          },
+          "after": {
+            "line": 299,
+            "count": 0
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 243,
+            "count": 1
+          },
+          "after": {
+            "line": 301,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 245,
+            "count": 1
+          },
+          "after": {
+            "line": 303,
+            "count": 2
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 250,
+            "count": 1
+          },
+          "after": {
+            "line": 309,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 252,
+            "count": 1
+          },
+          "after": {
+            "line": 310,
+            "count": 0
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 264,
+            "count": 1
+          },
+          "after": {
+            "line": 322,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 284,
+            "count": 1
+          },
+          "after": {
+            "line": 342,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 300,
+            "count": 0
+          },
+          "after": {
+            "line": 359,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        },
+        {
+          "before": {
+            "line": 316,
+            "count": 1
+          },
+          "after": {
+            "line": 375,
+            "count": 1
+          },
+          "section": "buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources"
+        }
+      ]
+    },
+    {
+      "file": "test/notifier.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:11:55 +07:00",
+      "stagedSha256": "2ef3303963452d0124627e2e9399f0d49025d577e80457e8d097982ebe37dff0",
+      "diffSha256": "0e9b9ab5e977e38b4062c34e7ed111f9de8c4c33ae0ec9900ba6c1a859096303",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 7,
+            "count": 1
+          },
+          "after": {
+            "line": 7,
+            "count": 1
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 15,
+            "count": 3
+          },
+          "after": {
+            "line": 15,
+            "count": 4
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 39,
+            "count": 1
+          },
+          "after": {
+            "line": 40,
+            "count": 1
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 44,
+            "count": 1
+          },
+          "after": {
+            "line": 45,
+            "count": 1
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 46,
+            "count": 3
+          },
+          "after": {
+            "line": 47,
+            "count": 4
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 52,
+            "count": 3
+          },
+          "after": {
+            "line": 54,
+            "count": 7
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 67,
+            "count": 1
+          },
+          "after": {
+            "line": 73,
+            "count": 1
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 70,
+            "count": 1
+          },
+          "after": {
+            "line": 76,
+            "count": 1
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 77,
+            "count": 1
+          },
+          "after": {
+            "line": 82,
+            "count": 0
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 80,
+            "count": 2
+          },
+          "after": {
+            "line": 84,
+            "count": 0
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 86,
+            "count": 1
+          },
+          "after": {
+            "line": 89,
+            "count": 13
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 107,
+            "count": 1
+          },
+          "after": {
+            "line": 122,
+            "count": 2
+          },
+          "section": "pengujian laporan"
+        }
+      ]
+    }
+  ]
+}

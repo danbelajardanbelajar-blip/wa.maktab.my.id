@@ -270,3 +270,72 @@ Perubahan operasional di VPS pada kode `e9b17c6`; tidak ada file kode yang berub
 - Variabel `NOTIFY_*` ditambahkan ke `.env` server; salinan sebelumnya di `/home/ubuntu/vps-backups/`. Layanan `wa-maktab` di-restart.
 - Verifikasi: 10 sumber terbaca; layanan aktif; 2 notifikasi pencarian pertama berstatus `sent`. Penerimaan di ponsel belum dikonfirmasi.
 - Mematikan: ubah `NOTIFY_ENABLED=0`, lalu `sudo systemctl restart wa-maktab`.
+
+## [2026-12-04 22:12:53 +07:00] — Ubah notifikasi menjadi laporan 5 menit bertabel dan ber-IP
+
+Waktu pencatatan: **2026-12-04 22:12:53 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `9a9cb92`.
+
+Alasan: lalu lintas pesan per kejadian terlalu tinggi. Kini satu laporan tiap 300 detik (maksimal tiga pesan bila panjang), dengan tabel jumlah dan IP unik serta rincian ber-IP. IP QuizB berasal dari tabel `notify_event_ips` (commit QUIZB-EVENT-IP di up.quizb.my.id); IP CBT LPPAI memakai login berhasil terakhir; IP user baru Maktab memakai kunjungan terakhir. Tabel `outbox` lama dihapus.
+
+Verifikasi: Sintaks JavaScript dan 12 pengujian lulus; git diff --check lulus. Pemasangan di server diverifikasi terpisah.
+
+Audit: [2026-12-04-22-12-53-e10282.json](docs/change-audit/2026-12-04-22-12-53-e10282.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-04 22:11:55 +07:00 | `.env.example` | 15–15 | 15–15 | NOTIFY_INTERVAL_SECONDS | modified |
+| 2026-12-04 22:11:55 +07:00 | `.env.example` | 23–23 | 23–23 | NOTIFY_INTERVAL_SECONDS | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 1–1 | 1–1 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 12–12 | 12–14 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 21–21 | 23–37 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 25–25 | 41–41 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 27–28 | 43–45 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 30–34 | 47–49 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 37–37 | 52–52 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 39–39 | — | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 41–41 | 55–58 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 44–45 | 61–61 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | — | 79–80 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 66–69 | 84–86 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 74–75 | 91–92 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 83–83 | 100–100 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 85–88 | 102–104 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 97–97 | 113–113 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 99–101 | 115–116 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 103–104 | 118–119 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 107–107 | 122–122 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 110–112 | 125–126 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 114–116 | 128–129 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 118–119 | 131–132 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 121–122 | 134–136 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | — | 141–202 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 157–157 | 233–233 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | — | 237–237 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 162–164 | 239–241 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 166–166 | 243–243 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 171–172 | 248–249 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 198–198 | 275–275 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 213–231 | — | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 233–233 | 291–292 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 236–236 | 295–295 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 241–241 | — | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 243–243 | 301–301 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 245–245 | 303–304 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 250–250 | 309–309 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 252–252 | — | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 264–264 | 322–322 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 284–284 | 342–342 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | — | 359–359 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `src/notifier.js` | 316–316 | 375–375 | buildSources, reportTable, detailLines, buildReport, createNotifier, readConfig, checkSources | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 7–7 | 7–7 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 15–17 | 15–18 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 39–39 | 40–40 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 44–44 | 45–45 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 46–48 | 47–50 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 52–54 | 54–60 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 67–67 | 73–73 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 70–70 | 76–76 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 77–77 | — | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 80–81 | — | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 86–86 | 89–101 | pengujian laporan | modified |
+| 2026-12-04 22:11:55 +07:00 | `test/notifier.test.js` | 107–107 | 122–123 | pengujian laporan | modified |
