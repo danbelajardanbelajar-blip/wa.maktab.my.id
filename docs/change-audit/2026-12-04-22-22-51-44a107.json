@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-04 22:22:51 +07:00",
+  "title": "Isi IP user baru Maktab dari log pencarian dan tanya AI",
+  "baseCommit": "771af45e472189577133293b4fd0af897b740f28",
+  "checks": "Sintaks JavaScript dan 12 pengujian lulus; git diff --check lulus. Pemasangan di server diverifikasi terpisah.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": "src/notifier.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:22:26 +07:00",
+      "stagedSha256": "f2f9178a6c5da3d3ec2f51dc7a2aef5c9b4ee134437cecad4d93e018341f9bbf",
+      "diffSha256": "01389f58b307037a5b6f4603bc9725b1d312c08f8622e13e4d6b1f0e7da2312d",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 134,
+            "count": 1
+          },
+          "after": {
+            "line": 134,
+            "count": 3
+          },
+          "section": "buildSources: maktab.user"
+        }
+      ]
+    },
+    {
+      "file": "test/notifier.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 22:22:42 +07:00",
+      "stagedSha256": "9bb9ab74470951dd91ab054bfbc29f6cb663b442ab3e2a47a6f89ba67f9f8a92",
+      "diffSha256": "df61ef48547be27f46efea536dc63a7f0bc6efe8d688f9bc5eff5c01346af25e",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 15,
+            "count": 3
+          },
+          "after": {
+            "line": 15,
+            "count": 2
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 49,
+            "count": 2
+          },
+          "after": {
+            "line": 48,
+            "count": 3
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 55,
+            "count": 2
+          },
+          "after": {
+            "line": 55,
+            "count": 2
+          },
+          "section": "pengujian laporan"
+        },
+        {
+          "before": {
+            "line": 59,
+            "count": 0
+          },
+          "after": {
+            "line": 60,
+            "count": 2
+          },
+          "section": "pengujian laporan"
+        }
+      ]
+    }
+  ]
+}

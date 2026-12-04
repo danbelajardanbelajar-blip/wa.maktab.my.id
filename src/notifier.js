@@ -131,7 +131,9 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb }) {
       `SELECT id, question, ip FROM ask_logs WHERE id > ${after} ORDER BY id`,
     each(row => item(row, clean(row.question, 100))));
     sources['maktab.user'] = sqlite('users', after =>
-      `SELECT u.id, u.name, u.email, (SELECT v.ip FROM visit_logs v WHERE v.user_id = u.id ORDER BY v.id DESC LIMIT 1) AS ip
+      `SELECT u.id, u.name, u.email, COALESCE(
+        (SELECT s.ip FROM search_logs s WHERE s.user_id = u.id AND s.ip IS NOT NULL ORDER BY s.id DESC LIMIT 1),
+        (SELECT a.ip FROM ask_logs a WHERE a.user_id = u.id AND a.ip IS NOT NULL ORDER BY a.id DESC LIMIT 1)) AS ip
       FROM users u WHERE u.id > ${after} ORDER BY u.id`,
     each(row => item(row, `${clean(row.name, 60)} (${clean(row.email, 60)})`)));
   }

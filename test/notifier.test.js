@@ -12,9 +12,8 @@ function fixture(t) {
   const db = new DatabaseSync(maktabDb);
   db.exec(`
     CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT);
-    CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, mode TEXT, result_count INTEGER, ip TEXT);
-    CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT, ip TEXT);
-    CREATE TABLE visit_logs (id INTEGER PRIMARY KEY, user_id INTEGER, ip TEXT);
+    CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, mode TEXT, result_count INTEGER, ip TEXT, user_id INTEGER);
+    CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT, ip TEXT, user_id INTEGER);
     CREATE TABLE visitor_message_threads (id INTEGER PRIMARY KEY, name TEXT, ip TEXT);
     CREATE TABLE visitor_messages (id INTEGER PRIMARY KEY, thread_id INTEGER, sender TEXT, body TEXT, attachment_name TEXT);
     INSERT INTO search_logs (query, mode, result_count) VALUES ('riwayat lama', 'text', 1);
@@ -46,17 +45,20 @@ test('riwayat tidak dikirim, kejadian baru menjadi satu laporan bertabel dan ber
     INSERT INTO visitor_messages (thread_id, sender, body) VALUES (1, 'visitor', 'Halo admin'), (1, 'admin', 'Balasan');
     INSERT INTO search_logs (query, result_count, ip) VALUES ('shalat', 12, '10.0.0.2'), ('zakat', 3, '10.0.0.2');
     INSERT INTO ask_logs (question, ip) VALUES ('Hukum wudhu?', '10.0.0.3');
-    INSERT INTO users (id, name, email) VALUES (1, 'Siti', 'siti@example.test');
-    INSERT INTO visit_logs (user_id, ip) VALUES (1, '10.0.0.4');
+    INSERT INTO users (id, name, email) VALUES (1, 'Siti', 'siti@example.test'), (2, 'Rudi', 'rudi@example.test'), (3, 'Tono', 'tono@example.test');
+    INSERT INTO search_logs (query, result_count, ip, user_id) VALUES ('fikih', 1, '10.0.0.4', 1);
+    INSERT INTO ask_logs (question, ip, user_id) VALUES ('Apa itu zakat?', '10.0.0.5', 2);
   `);
   await notifier.tick();
   await notifier.tick();
   assert.equal(sent.length, 1);
-  assert.match(sent[0], /Maktab cari +2 +1\n/);
-  assert.match(sent[0], /Total +5/);
+  assert.match(sent[0], /Maktab cari +3 +2\r?\n/);
+  assert.match(sent[0], /Total +9/);
   assert.match(sent[0], /IP 10\.0\.0\.1: Budi: Halo admin/);
   assert.match(sent[0], /IP 10\.0\.0\.2: shalat \[12\]; zakat \[3\]/);
   assert.match(sent[0], /IP 10\.0\.0\.4: Siti \(siti@example\.test\)/);
+  assert.match(sent[0], /IP 10\.0\.0\.5: Rudi \(rudi@example\.test\)/);
+  assert.match(sent[0], /IP -: Tono \(tono@example\.test\)/);
   assert.doesNotMatch(sent[0], /Balasan|riwayat lama/);
 });
 

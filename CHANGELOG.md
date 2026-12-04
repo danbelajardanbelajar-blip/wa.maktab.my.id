@@ -348,3 +348,21 @@ Perubahan operasional atas persetujuan pengguna; tidak ada file kode yang beruba
 - Server memakai wa.maktab `0722c47` dan QuizB `adcf134`; `NOTIFY_INTERVAL_SECONDS=300`; salinan `.env` di `/home/ubuntu/vps-backups/`.
 - Verifikasi: lint PHP, tulis IP lewat akun database QuizB (di-rollback), halaman QuizB HTTP 200, dan laporan 22.14–22.19 WIB berstatus `sent` dengan 5 kejadian ber-IP.
 - Keterbatasan: IP user baru Maktab selalu kosong karena `visit_logs` tidak mengisi `user_id`.
+
+## [2026-12-04 22:22:51 +07:00] — Isi IP user baru Maktab dari log pencarian dan tanya AI
+
+Waktu pencatatan: **2026-12-04 22:22:51 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `771af45`.
+
+Alasan: visit_logs tidak mengisi user_id, sehingga IP user baru selalu kosong. Kini memakai search_logs lalu ask_logs milik user tersebut.
+
+Verifikasi: Sintaks JavaScript dan 12 pengujian lulus; git diff --check lulus. Pemasangan di server diverifikasi terpisah.
+
+Audit: [2026-12-04-22-22-51-44a107.json](docs/change-audit/2026-12-04-22-22-51-44a107.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-04 22:22:26 +07:00 | `src/notifier.js` | 134–134 | 134–136 | buildSources: maktab.user | modified |
+| 2026-12-04 22:22:42 +07:00 | `test/notifier.test.js` | 15–17 | 15–16 | pengujian laporan | modified |
+| 2026-12-04 22:22:42 +07:00 | `test/notifier.test.js` | 49–50 | 48–50 | pengujian laporan | modified |
+| 2026-12-04 22:22:42 +07:00 | `test/notifier.test.js` | 55–56 | 55–56 | pengujian laporan | modified |
+| 2026-12-04 22:22:42 +07:00 | `test/notifier.test.js` | — | 60–61 | pengujian laporan | modified |
