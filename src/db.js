@@ -304,6 +304,10 @@ export function updateMessageStatus(waMessageId, status) {
   return result.changes > 0;
 }
 
+export function getLastInboundTimestamp(waId) {
+  return db.prepare("SELECT MAX(timestamp) AS ts FROM messages WHERE wa_id = ? AND direction = 'in'").get(waId)?.ts || 0;
+}
+
 export function listContacts() {
   return stmtListContacts.all();
 }

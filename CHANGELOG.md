@@ -241,3 +241,23 @@ Audit terstruktur beserta hash isi staged dan diff: [2026-12-03-00-00-47-a30c9d.
 | 2026-12-03 00:00:01 +07:00 | `public/index.html` | 899–899 | 906–912 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
 | 2026-12-03 00:00:01 +07:00 | `public/index.html` | — | 918–936 | state, el, formatTime, d, escapeHtml, statusTick, renderConversations, q | modified |
 | 2026-12-02 23:59:22 +07:00 | `src/inbox.css` | — | 1–21 | module/file | added |
+
+## [2026-12-04 21:43:23 +07:00] — Tambah notifikasi WhatsApp instan dari QuizB, LPPAI, dan Maktab
+
+Waktu pencatatan: **2026-12-04 21:43:23 +07:00**. Waktu pada tabel adalah modifikasi terakhir file, bukan rekonstruksi setiap edit. Baris sebelum mengacu pada commit `ec384e6`; baris sesudah mengacu pada isi staged commit ini.
+
+Alasan: mengirim satu pesan per kejadian baru ke nomor `NOTIFY_TO`; database sumber hanya dibaca, nonaktif sebelum `NOTIFY_ENABLED=1`.
+
+Verifikasi: Sintaks JavaScript lulus. Seluruh 11 pengujian lulus pada pengulangan; putaran pertama satu uji dashboard lama gagal karena batas waktu start server. git diff --check lulus. Belum diaktifkan atau diuji kirim di server.
+
+Audit terstruktur beserta hash isi staged dan diff: [2026-12-04-21-43-23-903049.json](docs/change-audit/2026-12-04-21-43-23-903049.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-04 21:42:43 +07:00 | `.env.example` | — | 14–23 | konfigurasi NOTIFY_* | modified |
+| 2026-12-04 21:42:42 +07:00 | `src/db.js` | — | 307–310 | getLastInboundTimestamp | modified |
+| 2026-12-04 21:42:42 +07:00 | `src/notifier.js` | — | 1–328 | buildSources, createQuery, createNotifier, startNotifier, checkSources | added |
+| 2026-12-04 21:42:43 +07:00 | `src/server.js` | — | 16–16 | import dan app.listen: startNotifier | modified |
+| 2026-12-04 21:42:43 +07:00 | `src/server.js` | — | 39–39 | import dan app.listen: startNotifier | modified |
+| 2026-12-04 21:42:43 +07:00 | `src/server.js` | — | 1066–1066 | import dan app.listen: startNotifier | modified |
+| 2026-12-04 21:42:42 +07:00 | `test/notifier.test.js` | — | 1–110 | pengujian notifikasi | added |

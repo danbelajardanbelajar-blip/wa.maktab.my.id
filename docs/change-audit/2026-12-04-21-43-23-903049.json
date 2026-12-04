@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-04 21:43:23 +07:00",
+  "title": "Tambah notifikasi WhatsApp instan dari QuizB, LPPAI, dan Maktab",
+  "baseCommit": "ec384e673df69e1e2e30f3c0c9c31f16b23f6d59",
+  "checks": "Sintaks JavaScript lulus. Seluruh 11 pengujian lulus pada pengulangan; putaran pertama satu uji dashboard lama gagal karena batas waktu start server. git diff --check lulus. Belum diaktifkan atau diuji kirim di server.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file. Waktu setiap edit terdahulu tidak direkonstruksi.",
+  "records": [
+    {
+      "file": ".env.example",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 21:42:43 +07:00",
+      "stagedSha256": "3a8684e5fc122ab44381f2143d42e0db8899b9a75a2a76ed20672fea98588c54",
+      "diffSha256": "ea95cb91ef2bda656a00c7b2799a0fb538f9d357b604a524de5f6f836bcc30aa",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 13,
+            "count": 0
+          },
+          "after": {
+            "line": 14,
+            "count": 10
+          },
+          "section": "konfigurasi NOTIFY_*"
+        }
+      ]
+    },
+    {
+      "file": "src/db.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 21:42:42 +07:00",
+      "stagedSha256": "a11e3f621d28a3279fff39947b5955197a6edebfe3e301c75c841125a23e128f",
+      "diffSha256": "dcfba1a67d9df4a8073eb21861cb4f071a4e36bd83d7ef9e6d241fb3c3fc46b9",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 306,
+            "count": 0
+          },
+          "after": {
+            "line": 307,
+            "count": 4
+          },
+          "section": "getLastInboundTimestamp"
+        }
+      ]
+    },
+    {
+      "file": "src/notifier.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-04 21:42:42 +07:00",
+      "stagedSha256": "89a499b5f68c0e82e93ae49e51c2bd6f46bddd895072d3551bbf0bd4a19539a4",
+      "diffSha256": "376d7669fb19bf90c2151086d581e8086473875795ba7289d878bf09f9013ae6",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 328
+          },
+          "section": "buildSources, createQuery, createNotifier, startNotifier, checkSources"
+        }
+      ]
+    },
+    {
+      "file": "src/server.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-04 21:42:43 +07:00",
+      "stagedSha256": "89218068885c2a46a7fb6b5966f7e4c9d0d8092fc2290c85c5b764cf16b0162e",
+      "diffSha256": "eccc90712a1a713e684e419fabeceddf385ec14343c3f7a45dca3ce13ac8a0fd",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 15,
+            "count": 0
+          },
+          "after": {
+            "line": 16,
+            "count": 1
+          },
+          "section": "import dan app.listen: startNotifier"
+        },
+        {
+          "before": {
+            "line": 37,
+            "count": 0
+          },
+          "after": {
+            "line": 39,
+            "count": 1
+          },
+          "section": "import dan app.listen: startNotifier"
+        },
+        {
+          "before": {
+            "line": 1063,
+            "count": 0
+          },
+          "after": {
+            "line": 1066,
+            "count": 1
+          },
+          "section": "import dan app.listen: startNotifier"
+        }
+      ]
+    },
+    {
+      "file": "test/notifier.test.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-04 21:42:42 +07:00",
+      "stagedSha256": "0764351fa06ed7a34af73e82d3d863f2be7ebfd2bcc6d847f29913dab106ab20",
+      "diffSha256": "f260683a78475ba88fc6f87f468b5874d274152e73a829a148ad3d185a4a25d3",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 110
+          },
+          "section": "pengujian notifikasi"
+        }
+      ]
+    }
+  ]
+}

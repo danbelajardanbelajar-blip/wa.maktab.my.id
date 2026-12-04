@@ -13,6 +13,7 @@ import {
   deleteAutoReply,
   deleteSchedule,
   getDueSchedules,
+  getLastInboundTimestamp,
   getMessages,
   getSearchSession,
   importContacts,
@@ -35,6 +36,7 @@ import {
   updateSchedule,
   upsertContact,
 } from './db.js';
+import { startNotifier } from './notifier.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -1061,4 +1063,5 @@ app.post('/api/autoreplies/test', requireAuth, async (req, res) => {
 
 app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
   console.log(`Web WA (wa.maktab.my.id) berjalan di http://localhost:${PORT}`);
+  if (kirim) startNotifier({ send: sendWhatsAppText, lastInbound: getLastInboundTimestamp });
 });
