@@ -576,3 +576,12 @@ Audit: [2026-12-06-00-34-29-2d2fe2.json](docs/change-audit/2026-12-06-00-34-29-2
 | 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 211–211 | pengujian pengaturan | modified |
 | 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 218–218 | pengujian pengaturan | modified |
 | 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 241–294 | pengujian pengaturan | modified |
+
+## [2026-12-06 00:35:06 +07:00] — Pasang halaman pengaturan Laporan di server
+
+Perubahan operasional atas persetujuan pengguna.
+
+- Server: wa.maktab `9dadd02` (sebelumnya `3bbf67f`); `wa-maktab` di-restart; tidak ada perubahan `.env`.
+- Verifikasi: 12 pengujian notifier lulus di server; 12 sumber terbaca; layanan aktif; `/report` HTTP 200 dan `/api/report` tanpa sesi 401.
+- Belum teramati: penyimpanan pengaturan lewat sesi operator di server dan laporan yang memuat pertanyaan dari nomor penerima.
+- Mengembalikan: `git revert 9dadd02`, push, pull di server, lalu restart `wa-maktab`.
