@@ -68,6 +68,26 @@ test('password is required, credentials stay out of URLs, and logout closes the 
   assert.equal((await request('/api/conversations', { headers })).status, 401);
 });
 
+test('report settings require a session, reject bad input, and persist', async t => {
+  const password = 'fixture-report';
+  const request = await startServer(t, password);
+  assert.equal((await request('/api/report')).status, 401);
+  assert.equal((await request('/api/report', { method: 'PUT' })).status, 401);
+  const json = { 'content-type': 'application/json' };
+  const login = await request('/api/auth/session', { method: 'POST', headers: json, body: JSON.stringify({ password }) });
+  const headers = { ...json, cookie: login.headers.get('set-cookie').split(';')[0] };
+  const put = (body, extra = {}) => request('/api/report', { method: 'PUT', headers: { ...headers, ...extra }, body: JSON.stringify(body) });
+  assert.equal((await put({ intervalMinutes: 0 })).status, 400);
+  assert.equal((await put({ intervalMinutes: 7 }, { origin: 'https://other.invalid' })).status, 403);
+  assert.equal((await put({ intervalMinutes: 7, includeAdmin: true })).status, 200);
+  const data = await (await request('/api/report', { headers })).json();
+  assert.equal(data.settings.intervalMinutes, 7);
+  assert.equal(data.settings.includeAdmin, true);
+  assert.equal(data.status.running, false);
+  assert.equal((await request('/api/report/preview', { method: 'POST', headers })).status, 409);
+  assert.equal((await request('/report')).status, 200);
+});
+
 test('missing password configuration fails closed without disabling the webhook', async t => {
   const request = await startServer(t, '');
   assert.equal((await request('/api/conversations')).status, 503);

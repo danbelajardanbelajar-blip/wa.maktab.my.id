@@ -5,8 +5,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { buildReport, buildSources, createNotifier, createQuery } from '../src/notifier.js';
+import { createSettingsStore, defaultSettings, mergeSettings } from '../src/report-settings.js';
 
-function fixture(t) {
+function fixture(t, settings) {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'wa-notify-'));
   const maktabDb = path.join(directory, 'maktab.db');
   const db = new DatabaseSync(maktabDb);
@@ -26,6 +27,7 @@ function fixture(t) {
     statePath: path.join(directory, 'notify.db'),
     sources: buildSources({ maktabDb }),
     query: createQuery({ maktabDb }),
+    settings,
     send: async body => { if (control.fail) throw new Error('API mati'); sent.push(body); },
     lastInbound: () => control.inbound,
     now: () => clock.value,
@@ -206,12 +208,14 @@ test('penanya autoreply dilaporkan dengan nomor dan nama, bukan IP server', asyn
     INSERT INTO messages (wa_id, direction, body) VALUES ('628111', 'in', 'cari riwayat lama');
   `);
   const config = { waDb, maktabDb, to: '628999' };
+  const options = { ...defaultSettings(), includeOwnNumber: false };
   const sent = [];
   const sources = Object.fromEntries(Object.entries(buildSources(config))
     .filter(([key]) => ['maktab.search', 'maktab.ask', 'wa.autoreply'].includes(key)));
   const notifier = createNotifier({
     statePath: path.join(directory, 'notify.db'), sources, query: createQuery(config),
     send: async body => sent.push(body), lastInbound: () => 1000, now: () => 1000, delayMs: 0,
+    settings: () => options,
     log: { warn() {}, error(message) { assert.fail(message); } },
   });
   t.after(() => { notifier.close(); maktab.close(); wa.close(); rmSync(directory, { recursive: true, force: true }); });
@@ -233,4 +237,58 @@ test('penanya autoreply dilaporkan dengan nomor dan nama, bukan IP server', asyn
   assert.match(sent[0], /• 628222: cari pdf fathul qorib/);
   assert.match(sent[0], /• IP 10\.0\.0\.2: dari web \[4\]/);
   assert.doesNotMatch(sent[0], /127\.0\.0\.1|dari autoreply|terima kasih|balasan|pemilik|riwayat lama/);
+});
+
+test('pengaturan memilih kategori, admin, rincian, dan pratinjau tidak mengirim', async t => {
+  const options = defaultSettings();
+  const { db, notifier, sent } = fixture(t, () => options);
+  await notifier.tick();
+  options.categories['maktab.ask'] = false;
+  db.exec("INSERT INTO ask_logs (question) VALUES ('saat-mati')");
+  await notifier.tick();
+  assert.equal(sent.length, 0);
+  options.categories['maktab.ask'] = true;
+  options.categories['quizb.user'] = false;
+  options.includeAdmin = true;
+  options.detail = false;
+  db.exec(`INSERT INTO users (id, name, email, role) VALUES (1, 'Bos', 'bos@example.test', 'admin');
+    INSERT INTO ask_logs (question, user_id) VALUES ('tanya-admin', 1)`);
+  const [preview] = await notifier.preview();
+  assert.equal(sent.length, 0);
+  assert.match(preview, /Maktab tanya AI +1/);
+  assert.doesNotMatch(preview, /QuizB user|tanya-admin|saat-mati/);
+  await notifier.tick();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(await notifier.preview(), []);
+});
+
+test('laporan yang dimatikan membuang antrean tanpa mengirim', async t => {
+  const options = defaultSettings();
+  const { db, notifier, sent, control } = fixture(t, () => options);
+  await notifier.tick();
+  control.fail = true;
+  db.exec("INSERT INTO ask_logs (question) VALUES ('tertunda')");
+  await notifier.tick();
+  options.enabled = false;
+  control.fail = false;
+  await notifier.tick();
+  options.enabled = true;
+  await notifier.tick();
+  assert.equal(sent.length, 0);
+  assert.equal(notifier.status().pending, 0);
+});
+
+test('pengaturan tersimpan dan masukan keliru ditolak', t => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'wa-settings-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, 'report-settings.json');
+  const base = defaultSettings({ intervalSeconds: 600 });
+  createSettingsStore(file, base).save({ intervalMinutes: 15, visits: { quizb: false }, asing: 1 });
+  const saved = createSettingsStore(file, base).get();
+  assert.equal(saved.intervalMinutes, 15);
+  assert.deepEqual(saved.visits, { quizb: false, maktab: true, lppai: true });
+  assert.equal('asing' in saved, false);
+  for (const bad of [{ intervalMinutes: 0 }, { intervalMinutes: 2.5 }, { detail: 'ya' }, { categories: [] }, null]) {
+    assert.throws(() => mergeSettings(base, bad));
+  }
 });

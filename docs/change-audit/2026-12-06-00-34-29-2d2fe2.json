@@ -1,0 +1,802 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-06 00:34:29 +07:00",
+  "title": "Halaman pengaturan Laporan dan nomor penerima ikut dilaporkan",
+  "baseCommit": "3bbf67f28c6dbc68ff42e0c977fe5cb1bbf11766",
+  "checks": "19 pengujian lulus; halaman diperiksa di server uji lokal (masuk, simpan, pratinjau, lebar ponsel); git diff --check lulus. Pemasangan di server diverifikasi terpisah.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": ".env.example",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:33:53 +07:00",
+      "stagedSha256": "beebf2b33b349a984d81b0facf186e9f5d48724a04a4b39accc981f0a5208dc1",
+      "diffSha256": "29d2e8bafb303005266b8d47c99b6eba25b87815e702341b38ddfa1c9596e995",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 15,
+            "count": 1
+          },
+          "after": {
+            "line": 15,
+            "count": 2
+          },
+          "section": "konfigurasi NOTIFY_*"
+        }
+      ]
+    },
+    {
+      "file": "public/autoreply.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:32:38 +07:00",
+      "stagedSha256": "2a86305dc25361ae7d5eeaa9d826fbcd9635c603f9b22f2fe81695033c026a1f",
+      "diffSha256": "0e1067cd5665274c7f40a6f197ca1ad8889d324113f2eb0b69a22469ba54ce2b",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 46,
+            "count": 0
+          },
+          "after": {
+            "line": 47,
+            "count": 3
+          },
+          "section": "navigasi Laporan"
+        },
+        {
+          "before": {
+            "line": 205,
+            "count": 1
+          },
+          "after": {
+            "line": 208,
+            "count": 1
+          },
+          "section": "navigasi Laporan"
+        },
+        {
+          "before": {
+            "line": 217,
+            "count": 0
+          },
+          "after": {
+            "line": 221,
+            "count": 4
+          },
+          "section": "navigasi Laporan"
+        }
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:32:37 +07:00",
+      "stagedSha256": "94828cf50649476312f1d4f245b929cbf3a2a18df8111ca254e72181c68b36d4",
+      "diffSha256": "e87d6075ec8f5c8088692ac7ba61e5475d7451c5257d8b678fec6429b5dab850",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 98,
+            "count": 0
+          },
+          "after": {
+            "line": 99,
+            "count": 3
+          },
+          "section": "navigasi Laporan"
+        },
+        {
+          "before": {
+            "line": 201,
+            "count": 1
+          },
+          "after": {
+            "line": 204,
+            "count": 1
+          },
+          "section": "navigasi Laporan"
+        },
+        {
+          "before": {
+            "line": 213,
+            "count": 0
+          },
+          "after": {
+            "line": 217,
+            "count": 4
+          },
+          "section": "navigasi Laporan"
+        }
+      ]
+    },
+    {
+      "file": "public/scheduler.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:32:38 +07:00",
+      "stagedSha256": "a7acc43f42856933892fd70c028207ed468596c8d8618f0a798105325817dc20",
+      "diffSha256": "e4348721612252349704fe53dc70c5148fa0b070f48dbee642e55823ad957e12",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 95,
+            "count": 0
+          },
+          "after": {
+            "line": 96,
+            "count": 3
+          },
+          "section": "navigasi Laporan"
+        },
+        {
+          "before": {
+            "line": 205,
+            "count": 1
+          },
+          "after": {
+            "line": 208,
+            "count": 1
+          },
+          "section": "navigasi Laporan"
+        },
+        {
+          "before": {
+            "line": 217,
+            "count": 0
+          },
+          "after": {
+            "line": 221,
+            "count": 4
+          },
+          "section": "navigasi Laporan"
+        }
+      ]
+    },
+    {
+      "file": "public/inbox.css",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:33:14 +07:00",
+      "stagedSha256": "6d4c0119348338cafc20ad365f948604f2d788574f6adf096cc496c34db74adb",
+      "diffSha256": "b7c89c9b7b94eaff770e49b213ea43df8fa98a25cabfe73bb8bb7109d3aec734",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 1,
+            "count": 1
+          },
+          "after": {
+            "line": 1,
+            "count": 1
+          },
+          "section": "build Tailwind"
+        }
+      ]
+    },
+    {
+      "file": "public/report.html",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-06 00:33:06 +07:00",
+      "stagedSha256": "5c7fba74297f9063a5d1ac69ce1cd3e469fc53cb51f3c88c0bdcffb2a744bdef",
+      "diffSha256": "3e754e9c461859a80533d76f3a8f28ee17dc59321d794885f400a2f1407d7817",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 266
+          },
+          "section": "halaman pengaturan laporan"
+        }
+      ]
+    },
+    {
+      "file": "src/report-settings.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-06 00:32:37 +07:00",
+      "stagedSha256": "ed98b448e7974128baca96652acda5ded41b7407e4cffbd42a8fd68bdd8193c8",
+      "diffSha256": "5bfbb222bf6c30ea497f88e284ab8ecb783e795f3498484090d31a76181f3b04",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 84
+          },
+          "section": "defaultSettings, mergeSettings, createSettingsStore"
+        }
+      ]
+    },
+    {
+      "file": "src/notifier.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:32:37 +07:00",
+      "stagedSha256": "a8055f97e652af60c0ebe328542014e89c59bee496b3991137da3831942a51bc",
+      "diffSha256": "32ac8c4cfb3dcff6845937a2e7f899dcb8c458c90ee0cce58a11c74266cfa57e",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 7,
+            "count": 0
+          },
+          "after": {
+            "line": 8,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 17,
+            "count": 1
+          },
+          "after": {
+            "line": 17,
+            "count": 0
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 25,
+            "count": 15
+          },
+          "after": {
+            "line": 24,
+            "count": 0
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 41,
+            "count": 1
+          },
+          "after": {
+            "line": 25,
+            "count": 0
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 43,
+            "count": 1
+          },
+          "after": {
+            "line": 27,
+            "count": 4
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 48,
+            "count": 1
+          },
+          "after": {
+            "line": 35,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 50,
+            "count": 1
+          },
+          "after": {
+            "line": 37,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 69,
+            "count": 1
+          },
+          "after": {
+            "line": 56,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 87,
+            "count": 1
+          },
+          "after": {
+            "line": 74,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 91,
+            "count": 1
+          },
+          "after": {
+            "line": 78,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 138,
+            "count": 1
+          },
+          "after": {
+            "line": 125,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 155,
+            "count": 1
+          },
+          "after": {
+            "line": 142,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 167,
+            "count": 3
+          },
+          "after": {
+            "line": 154,
+            "count": 3
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 171,
+            "count": 1
+          },
+          "after": {
+            "line": 158,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 186,
+            "count": 1
+          },
+          "after": {
+            "line": 173,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 190,
+            "count": 1
+          },
+          "after": {
+            "line": 177,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 196,
+            "count": 1
+          },
+          "after": {
+            "line": 183,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 205,
+            "count": 1
+          },
+          "after": {
+            "line": 192,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 209,
+            "count": 1
+          },
+          "after": {
+            "line": 196,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 217,
+            "count": 1
+          },
+          "after": {
+            "line": 204,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 232,
+            "count": 1
+          },
+          "after": {
+            "line": 219,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 235,
+            "count": 1
+          },
+          "after": {
+            "line": 222,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 240,
+            "count": 0
+          },
+          "after": {
+            "line": 228,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 265,
+            "count": 1
+          },
+          "after": {
+            "line": 253,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 270,
+            "count": 1
+          },
+          "after": {
+            "line": 258,
+            "count": 3
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 326,
+            "count": 2
+          },
+          "after": {
+            "line": 316,
+            "count": 2
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 357,
+            "count": 2
+          },
+          "after": {
+            "line": 347,
+            "count": 13
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 359,
+            "count": 0
+          },
+          "after": {
+            "line": 361,
+            "count": 6
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 382,
+            "count": 1
+          },
+          "after": {
+            "line": 389,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 401,
+            "count": 1
+          },
+          "after": {
+            "line": 408,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 417,
+            "count": 1
+          },
+          "after": {
+            "line": 424,
+            "count": 3
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 427,
+            "count": 1
+          },
+          "after": {
+            "line": 436,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 440,
+            "count": 0
+          },
+          "after": {
+            "line": 450,
+            "count": 8
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 446,
+            "count": 3
+          },
+          "after": {
+            "line": 463,
+            "count": 5
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 456,
+            "count": 1
+          },
+          "after": {
+            "line": 475,
+            "count": 24
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 474,
+            "count": 1
+          },
+          "after": {
+            "line": 516,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 480,
+            "count": 0
+          },
+          "after": {
+            "line": 523,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 487,
+            "count": 1
+          },
+          "after": {
+            "line": 530,
+            "count": 1
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        },
+        {
+          "before": {
+            "line": 489,
+            "count": 4
+          },
+          "after": {
+            "line": 532,
+            "count": 23
+          },
+          "section": "pengaturan laporan, pratinjau, jadwal"
+        }
+      ]
+    },
+    {
+      "file": "src/server.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:32:37 +07:00",
+      "stagedSha256": "ed15ce84223ef1b7f610907ec6bb8a30e3b9f851188bfbf6ea33e8e6c777a58d",
+      "diffSha256": "6653ea53f9d14c82dcabf6db3831d6d5a47013b04581e255dc9880ff4b7179aa",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 39,
+            "count": 1
+          },
+          "after": {
+            "line": 39,
+            "count": 2
+          },
+          "section": "/report dan /api/report"
+        },
+        {
+          "before": {
+            "line": 293,
+            "count": 0
+          },
+          "after": {
+            "line": 295,
+            "count": 44
+          },
+          "section": "/report dan /api/report"
+        },
+        {
+          "before": {
+            "line": 1066,
+            "count": 1
+          },
+          "after": {
+            "line": 1111,
+            "count": 3
+          },
+          "section": "/report dan /api/report"
+        }
+      ]
+    },
+    {
+      "file": "test/dashboard.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:32:38 +07:00",
+      "stagedSha256": "8cf620e691c587af487bda0bbcc594a3e8118179451a3c619b56bca4e446ca51",
+      "diffSha256": "ac63bd07817762b8e90051ec9256de5247ad5df441bea47336491a93659d0de0",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 70,
+            "count": 0
+          },
+          "after": {
+            "line": 71,
+            "count": 20
+          },
+          "section": "pengujian API laporan"
+        }
+      ]
+    },
+    {
+      "file": "test/notifier.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:32:38 +07:00",
+      "stagedSha256": "ea8b4499aafb335138be05ade4add948bee0e080efdf95f9a4c1321bd8a1adf4",
+      "diffSha256": "43986ce7ec7fd8b9bede0040539224436cb8eb2f9b331bfa9529cd9d21c56def",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 7,
+            "count": 0
+          },
+          "after": {
+            "line": 8,
+            "count": 1
+          },
+          "section": "pengujian pengaturan"
+        },
+        {
+          "before": {
+            "line": 9,
+            "count": 1
+          },
+          "after": {
+            "line": 10,
+            "count": 1
+          },
+          "section": "pengujian pengaturan"
+        },
+        {
+          "before": {
+            "line": 28,
+            "count": 0
+          },
+          "after": {
+            "line": 30,
+            "count": 1
+          },
+          "section": "pengujian pengaturan"
+        },
+        {
+          "before": {
+            "line": 208,
+            "count": 0
+          },
+          "after": {
+            "line": 211,
+            "count": 1
+          },
+          "section": "pengujian pengaturan"
+        },
+        {
+          "before": {
+            "line": 214,
+            "count": 0
+          },
+          "after": {
+            "line": 218,
+            "count": 1
+          },
+          "section": "pengujian pengaturan"
+        },
+        {
+          "before": {
+            "line": 236,
+            "count": 0
+          },
+          "after": {
+            "line": 241,
+            "count": 54
+          },
+          "section": "pengujian pengaturan"
+        }
+      ]
+    }
+  ]
+}

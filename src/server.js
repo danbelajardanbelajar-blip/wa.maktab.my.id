@@ -36,7 +36,8 @@ import {
   updateSchedule,
   upsertContact,
 } from './db.js';
-import { startNotifier } from './notifier.js';
+import { readConfig, startNotifier } from './notifier.js';
+import { CATEGORIES, SITES, createSettingsStore, defaultSettings, mergeSettings } from './report-settings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -289,6 +290,50 @@ app.get('/scheduler', (_req, res) => {
 
 app.get('/autoreply', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'autoreply.html'));
+});
+
+app.get('/report', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'report.html'));
+});
+
+// --- Pengaturan Laporan WhatsApp ---
+const notifyConfig = readConfig();
+const reportSettings = createSettingsStore(path.resolve('data', 'report-settings.json'), defaultSettings(notifyConfig));
+let notifier = null;
+
+app.get('/api/report', requireAuth, (_req, res) => {
+  res.json({
+    settings: reportSettings.get(),
+    categories: CATEGORIES.map(([key, , title]) => ({ key, label: title })),
+    sites: SITES.map(([key, label]) => ({ key, label })),
+    recipient: notifyConfig.to,
+    status: notifier ? { running: true, ...notifier.status() } : { running: false },
+  });
+});
+
+app.put('/api/report', requireAuth, async (req, res) => {
+  try {
+    mergeSettings(reportSettings.get(), req.body);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+  try {
+    const settings = await (notifier ? notifier.update(req.body) : reportSettings.save(req.body));
+    return res.json({ settings });
+  } catch (err) {
+    console.error('[Laporan] Gagal menyimpan:', err.message);
+    return res.status(500).json({ error: 'Pengaturan gagal disimpan.' });
+  }
+});
+
+app.post('/api/report/preview', requireAuth, async (_req, res) => {
+  if (!notifier) return res.status(409).json({ error: 'Pengirim laporan tidak berjalan di server ini.' });
+  try {
+    return res.json({ parts: await notifier.preview() });
+  } catch (err) {
+    console.error('[Laporan] Gagal membuat pratinjau:', err.message);
+    return res.status(500).json({ error: 'Pratinjau gagal dibuat.' });
+  }
 });
 
 app.get('/api/health', (_req, res) => {
@@ -1063,5 +1108,7 @@ app.post('/api/autoreplies/test', requireAuth, async (req, res) => {
 
 app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
   console.log(`Web WA (wa.maktab.my.id) berjalan di http://localhost:${PORT}`);
-  if (kirim) startNotifier({ send: sendWhatsAppText, lastInbound: getLastInboundTimestamp });
+  if (kirim) {
+    notifier = startNotifier({ send: sendWhatsAppText, lastInbound: getLastInboundTimestamp, config: notifyConfig, store: reportSettings });
+  }
 });

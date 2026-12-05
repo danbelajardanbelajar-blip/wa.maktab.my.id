@@ -501,3 +501,78 @@ Perubahan operasional atas persetujuan pengguna.
 - Verifikasi: 9 pengujian notifier lulus di server; 12 sumber terbaca; layanan aktif; health HTTP 200; watermark `wa.autoreply` terbentuk. Uji baca pada pesan terbaru: 6 pesan masuk, 1 dikenali sebagai pertanyaan dan bernama.
 - Belum teramati: laporan WhatsApp yang memuat bagian autoreply.
 - Mengembalikan: `git revert 194a11c`, push, pull di server, lalu restart `wa-maktab`.
+
+## [2026-12-06 00:34:29 +07:00] — Halaman pengaturan Laporan dan nomor penerima ikut dilaporkan
+
+Waktu pencatatan: **2026-12-06 00:34:29 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `3bbf67f`.
+
+Alasan: pengguna meminta selang, isi laporan, dan opsi admin dapat diatur dari dashboard; pertanyaan autoreply dari nomor penerima tidak muncul karena dikecualikan. Halaman `/report` menyimpan pengaturan ke `data/report-settings.json` dan berlaku tanpa restart; nomor penerima kini ikut dilaporkan secara bawaan.
+
+Verifikasi: 19 pengujian lulus; halaman diperiksa di server uji lokal (masuk, simpan, pratinjau, lebar ponsel); git diff --check lulus. Pemasangan di server diverifikasi terpisah.
+
+Audit: [2026-12-06-00-34-29-2d2fe2.json](docs/change-audit/2026-12-06-00-34-29-2d2fe2.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-06 00:33:53 +07:00 | `.env.example` | 15–15 | 15–16 | konfigurasi NOTIFY_* | modified |
+| 2026-12-06 00:32:38 +07:00 | `public/autoreply.html` | — | 47–49 | navigasi Laporan | modified |
+| 2026-12-06 00:32:38 +07:00 | `public/autoreply.html` | 205–205 | 208–208 | navigasi Laporan | modified |
+| 2026-12-06 00:32:38 +07:00 | `public/autoreply.html` | — | 221–224 | navigasi Laporan | modified |
+| 2026-12-06 00:32:37 +07:00 | `public/index.html` | — | 99–101 | navigasi Laporan | modified |
+| 2026-12-06 00:32:37 +07:00 | `public/index.html` | 201–201 | 204–204 | navigasi Laporan | modified |
+| 2026-12-06 00:32:37 +07:00 | `public/index.html` | — | 217–220 | navigasi Laporan | modified |
+| 2026-12-06 00:32:38 +07:00 | `public/scheduler.html` | — | 96–98 | navigasi Laporan | modified |
+| 2026-12-06 00:32:38 +07:00 | `public/scheduler.html` | 205–205 | 208–208 | navigasi Laporan | modified |
+| 2026-12-06 00:32:38 +07:00 | `public/scheduler.html` | — | 221–224 | navigasi Laporan | modified |
+| 2026-12-06 00:33:14 +07:00 | `public/inbox.css` | 1–1 | 1–1 | build Tailwind | modified |
+| 2026-12-06 00:33:06 +07:00 | `public/report.html` | — | 1–266 | halaman pengaturan laporan | added |
+| 2026-12-06 00:32:37 +07:00 | `src/report-settings.js` | — | 1–84 | defaultSettings, mergeSettings, createSettingsStore | added |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | — | 8–8 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 17–17 | — | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 25–39 | — | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 41–41 | — | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 43–43 | 27–30 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 48–48 | 35–35 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 50–50 | 37–37 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 69–69 | 56–56 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 87–87 | 74–74 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 91–91 | 78–78 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 138–138 | 125–125 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 155–155 | 142–142 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 167–169 | 154–156 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 171–171 | 158–158 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 186–186 | 173–173 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 190–190 | 177–177 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 196–196 | 183–183 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 205–205 | 192–192 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 209–209 | 196–196 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 217–217 | 204–204 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 232–232 | 219–219 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 235–235 | 222–222 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | — | 228–228 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 265–265 | 253–253 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 270–270 | 258–260 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 326–327 | 316–317 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 357–358 | 347–359 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | — | 361–366 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 382–382 | 389–389 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 401–401 | 408–408 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 417–417 | 424–426 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 427–427 | 436–436 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | — | 450–457 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 446–448 | 463–467 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 456–456 | 475–498 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 474–474 | 516–516 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | — | 523–523 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 487–487 | 530–530 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/notifier.js` | 489–492 | 532–554 | pengaturan laporan, pratinjau, jadwal | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/server.js` | 39–39 | 39–40 | /report dan /api/report | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/server.js` | — | 295–338 | /report dan /api/report | modified |
+| 2026-12-06 00:32:37 +07:00 | `src/server.js` | 1066–1066 | 1111–1113 | /report dan /api/report | modified |
+| 2026-12-06 00:32:38 +07:00 | `test/dashboard.test.js` | — | 71–90 | pengujian API laporan | modified |
+| 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 8–8 | pengujian pengaturan | modified |
+| 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | 9–9 | 10–10 | pengujian pengaturan | modified |
+| 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 30–30 | pengujian pengaturan | modified |
+| 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 211–211 | pengujian pengaturan | modified |
+| 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 218–218 | pengujian pengaturan | modified |
+| 2026-12-06 00:32:38 +07:00 | `test/notifier.test.js` | — | 241–294 | pengujian pengaturan | modified |
