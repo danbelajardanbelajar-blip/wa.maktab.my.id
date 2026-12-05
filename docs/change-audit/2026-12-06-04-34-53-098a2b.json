@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-06 04:34:53 +07:00",
+  "title": "Centang \"Ingat saya di perangkat ini\" pada login",
+  "baseCommit": "ee28f40cde853e8a40133babb87f5967fdb4f87c",
+  "checks": "21 pengujian lulus; login dengan centang dicoba di server uji lokal; git diff --check lulus. Pemasangan di server diverifikasi terpisah.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": "public/autoreply.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "dddf07a75bcf89aa9af3617fa029f6633875c2264b0ef04a5d47cf12162c96b5",
+      "diffSha256": "544dd7504f580ce0cdbeb41a89e6aed2d66636739dbbce69bc7a6a36f89f7ecc",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 18,
+            "count": 0
+          },
+          "after": {
+            "line": 19,
+            "count": 4
+          },
+          "section": "centang Ingat saya"
+        }
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "c136a1b1f086d96b384e06fdb460d57d8801308711318f994a0c5723c3a69fea",
+      "diffSha256": "bbcfcc0c1310f4fcc925814e36b72a2e1d65880fa834aaf38474851f1073db98",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 19,
+            "count": 0
+          },
+          "after": {
+            "line": 20,
+            "count": 4
+          },
+          "section": "centang Ingat saya"
+        }
+      ]
+    },
+    {
+      "file": "public/password.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "a2692171bfacab60c8beb239fb0a60bc3536fd008ab66a6a5c2fcffc28ff5732",
+      "diffSha256": "64cf08f9d13813a89bd62f6074761c769dc23da03eb66f683af0757c634e6ad3",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 18,
+            "count": 0
+          },
+          "after": {
+            "line": 19,
+            "count": 4
+          },
+          "section": "centang Ingat saya"
+        }
+      ]
+    },
+    {
+      "file": "public/report.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "f03bc884b09a7439a70ff98f1885895a980de560dc9866906a849d53b341c28a",
+      "diffSha256": "3821ddebf02f77a07fd57549c4c682edfe230753791a858e634ba9468361c200",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 18,
+            "count": 0
+          },
+          "after": {
+            "line": 19,
+            "count": 4
+          },
+          "section": "centang Ingat saya"
+        }
+      ]
+    },
+    {
+      "file": "public/scheduler.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "b8f84125a009b1c03f88c29eee4440b6bb1f242d28060448a6078aae1f639410",
+      "diffSha256": "977229427532b361ca0f6a6fea4ea2e970673216407d9d262a25d30157725d85",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 18,
+            "count": 0
+          },
+          "after": {
+            "line": 19,
+            "count": 4
+          },
+          "section": "centang Ingat saya"
+        }
+      ]
+    },
+    {
+      "file": "public/dashboard-auth.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "1222f03c897d4f51619efaf1963969c44abe5a5c65f8d6fd107f81b294d00db8",
+      "diffSha256": "f018829e2dec33ae9cc4db4a3128f2a1980d12a17b9334c0ec82b38385313ca1",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 27,
+            "count": 1
+          },
+          "after": {
+            "line": 27,
+            "count": 4
+          },
+          "section": "login mengirim remember"
+        }
+      ]
+    },
+    {
+      "file": "public/inbox.css",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:20 +07:00",
+      "stagedSha256": "7f839c4731cb0da10ab6a2b948af7c806a91b15d08177a0fab2024fbc417d931",
+      "diffSha256": "49b69675fede7d0b4eeb20909707a6e1deb5a9d3861bca21b56718ea242a78c2",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 1,
+            "count": 1
+          },
+          "after": {
+            "line": 1,
+            "count": 1
+          },
+          "section": "build Tailwind"
+        }
+      ]
+    },
+    {
+      "file": "src/dashboard-password.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "ec2ddc7365a4fcb8e8474b4b4bb6c1ba5afea739107d47fb2f58a108d945c071",
+      "diffSha256": "7fc64023e5ef5ec1414932a562f4e94e54b961a3f0af258e2ea17b46d393378f",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 3,
+            "count": 1
+          },
+          "after": {
+            "line": 3,
+            "count": 1
+          },
+          "section": "createPasswordStore.stamp"
+        },
+        {
+          "before": {
+            "line": 39,
+            "count": 0
+          },
+          "after": {
+            "line": 40,
+            "count": 2
+          },
+          "section": "createPasswordStore.stamp"
+        }
+      ]
+    },
+    {
+      "file": "src/dashboard-sessions.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "ce046ccb8f9438b5fea2f99a86d4babe684a4e79c70ae86738bf5f5400b65c83",
+      "diffSha256": "3e25173cb4f54cdbb1af548cd9c1a5426ae272967bbf9c8f788df2604bf8a046",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 80
+          },
+          "section": "createSessionStore"
+        }
+      ]
+    },
+    {
+      "file": "src/server.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:13 +07:00",
+      "stagedSha256": "9958d73ea80ff0cbaa5855566321fe95b4e8beea5315eaefa8dfcc983c22a9c7",
+      "diffSha256": "6375c891af85632f097638d7087ef71abfb1fb57b7bd3bcbb535c787c252738e",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 3,
+            "count": 1
+          },
+          "after": {
+            "line": 2,
+            "count": 0
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 39,
+            "count": 0
+          },
+          "after": {
+            "line": 39,
+            "count": 1
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 115,
+            "count": 2
+          },
+          "after": {
+            "line": 114,
+            "count": 0
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 118,
+            "count": 0
+          },
+          "after": {
+            "line": 117,
+            "count": 1
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 146,
+            "count": 2
+          },
+          "after": {
+            "line": 145,
+            "count": 2
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 279,
+            "count": 1
+          },
+          "after": {
+            "line": 277,
+            "count": 0
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 281,
+            "count": 7
+          },
+          "after": {
+            "line": 279,
+            "count": 3
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 292,
+            "count": 2
+          },
+          "after": {
+            "line": 286,
+            "count": 1
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 315,
+            "count": 6
+          },
+          "after": {
+            "line": 308,
+            "count": 1
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        },
+        {
+          "before": {
+            "line": 398,
+            "count": 1
+          },
+          "after": {
+            "line": 386,
+            "count": 2
+          },
+          "section": "sesi login, logout, ganti password, SSE"
+        }
+      ]
+    },
+    {
+      "file": "test/dashboard.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:58:40 +07:00",
+      "stagedSha256": "81c50e388514c289978451885e89a2def834e3b50c8d3700e3a9c266b73faf18",
+      "diffSha256": "8e9c27a42511fda4ae497f634301e8c448cfed6a15502debdaa39d228d0d7410",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 31,
+            "count": 1
+          },
+          "after": {
+            "line": 31,
+            "count": 1
+          },
+          "section": "uji sesi tersimpan, batas tunggu server uji"
+        },
+        {
+          "before": {
+            "line": 123,
+            "count": 0
+          },
+          "after": {
+            "line": 124,
+            "count": 44
+          },
+          "section": "uji sesi tersimpan, batas tunggu server uji"
+        }
+      ]
+    }
+  ]
+}

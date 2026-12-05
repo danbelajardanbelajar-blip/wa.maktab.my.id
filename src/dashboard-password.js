@@ -1,6 +1,6 @@
 // Password dashboard: APP_PASSWORD di .env berlaku sampai diganti dari halaman /password,
 // sesudah itu hanya hash scrypt di data/ yang dipakai. Hapus berkas itu untuk kembali ke .env.
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -37,6 +37,8 @@ export function createPasswordStore(file, envPassword = '', log = console) {
       // Password yang diganti selagi diperiksa tidak lagi berlaku.
       return matches && used === record;
     },
+    // Penanda password yang berlaku, dikunci dengan token sesi agar tidak bisa ditebak dari berkas sesi.
+    stamp: token => (broken ? null : createHmac('sha256', token).update(record ? record.hash : envPassword).digest('hex')),
     async set(password) {
       const salt = randomBytes(16);
       const hash = await derive(password, salt, 64);

@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import express from 'express';
-import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Kirim } from '@kirimdev/sdk';
@@ -37,6 +36,7 @@ import {
   upsertContact,
 } from './db.js';
 import { MAX_LENGTH, MIN_LENGTH, createPasswordStore } from './dashboard-password.js';
+import { createSessionStore } from './dashboard-sessions.js';
 import { readConfig, startNotifier } from './notifier.js';
 import { CATEGORIES, SITES, createSettingsStore, defaultSettings, mergeSettings } from './report-settings.js';
 
@@ -112,10 +112,9 @@ function normalizePhone(raw) {
 }
 
 const sessionCookie = 'wa_dashboard_session';
-const sessionLifetime = 12 * 60 * 60 * 1000;
-const dashboardSessions = new Map();
 const loginAttempts = new Map();
 const passwords = createPasswordStore(path.resolve('data', 'dashboard-password.json'), APP_PASSWORD);
+const sessions = createSessionStore(path.resolve('data', 'dashboard-sessions.json'), passwords);
 
 function sameOrigin(req) {
   return !req.headers.origin || req.headers.origin === `${req.protocol}://${req.get('host')}`;
@@ -143,8 +142,8 @@ function requireAuth(req, res, next) {
   res.set('Cache-Control', 'no-store');
   if (!passwords.configured()) return res.status(503).json({ error: 'Akses dashboard belum dikonfigurasi.' });
   if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return res.sendStatus(403);
-  const session = dashboardSessions.get(sessionToken(req));
-  if (!session || session.expiresAt <= Date.now()) return res.status(401).json({ error: 'Masuk ke dashboard untuk melanjutkan.' });
+  const session = sessions.get(sessionToken(req));
+  if (!session) return res.status(401).json({ error: 'Masuk ke dashboard untuk melanjutkan.' });
   req.dashboardSession = session;
   return next();
 }
@@ -276,21 +275,15 @@ app.post('/api/auth/session', async (req, res) => {
     console.error('[Auth] Gagal memeriksa password:', err.message);
     return res.status(500).json({ error: 'Belum bisa masuk. Coba lagi.' });
   }
-  const now = Date.now();
   loginAttempts.delete(req.ip);
-  for (const [token, session] of dashboardSessions) if (session.expiresAt <= now) dashboardSessions.delete(token);
-  const previous = sessionToken(req);
-  for (const stream of dashboardSessions.get(previous)?.streams || []) stream.end();
-  dashboardSessions.delete(previous);
-  const token = randomBytes(32).toString('hex');
-  dashboardSessions.set(token, { expiresAt: now + sessionLifetime, streams: new Set() });
-  res.cookie(sessionCookie, token, { httpOnly: true, secure: req.secure, sameSite: 'strict', maxAge: sessionLifetime });
+  sessions.destroy(sessionToken(req));
+  const { token, lifetime } = sessions.create(req.body?.remember === true);
+  res.cookie(sessionCookie, token, { httpOnly: true, secure: req.secure, sameSite: 'strict', maxAge: lifetime });
   return res.json({ ok: true });
 });
 
 app.delete('/api/auth/session', requireAuth, (req, res) => {
-  for (const stream of req.dashboardSession.streams) stream.end();
-  dashboardSessions.delete(sessionToken(req));
+  sessions.destroy(sessionToken(req));
   res.clearCookie(sessionCookie, { httpOnly: true, secure: req.secure, sameSite: 'strict' });
   return res.sendStatus(204);
 });
@@ -312,12 +305,7 @@ app.post('/api/auth/password', requireAuth, async (req, res) => {
   }
   loginAttempts.delete(req.ip);
   // Perangkat lain harus masuk ulang dengan password baru.
-  const keep = sessionToken(req);
-  for (const [token, session] of dashboardSessions) {
-    if (token === keep) continue;
-    for (const stream of session.streams) stream.end();
-    dashboardSessions.delete(token);
-  }
+  sessions.keepOnly(sessionToken(req));
   return res.json({ ok: true });
 });
 
@@ -395,7 +383,8 @@ app.get('/api/events', requireAuth, (req, res) => {
   sseClients.add(res);
   const session = req.dashboardSession;
   session.streams.add(res);
-  const expiry = setTimeout(() => res.end(), Math.max(1, session.expiresAt - Date.now()));
+  // Batas atas mengikuti nilai terbesar yang diterima setTimeout (sekitar 24 hari).
+  const expiry = setTimeout(() => res.end(), Math.min(2147483647, Math.max(1, session.expiresAt - Date.now())));
   expiry.unref();
   res.on('close', () => {
     clearTimeout(expiry);

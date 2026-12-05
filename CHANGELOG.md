@@ -629,3 +629,38 @@ Perubahan operasional atas persetujuan pengguna.
 - Verifikasi: 17 pengujian notifier dan dashboard lulus di server; layanan aktif; `/password` HTTP 200; ganti password tanpa sesi 401.
 - Password belum diganti; `APP_PASSWORD` di `.env` masih berlaku.
 - Mengembalikan: hapus `data/dashboard-password.json` bila ada, `git revert 84d3144`, push, pull di server, lalu restart `wa-maktab`.
+
+## [2026-12-06 04:34:53 +07:00] — Centang "Ingat saya di perangkat ini" pada login
+
+Waktu pencatatan: **2026-12-06 04:34:53 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `ee28f40`.
+
+Alasan: pengguna meminta login dapat diingat. Jika dicentang, sesi berlaku 30 hari dan bertahan saat restart (hanya hash token disimpan di `data/dashboard-sessions.json`); keluar, ganti password, atau ubah `APP_PASSWORD` menggugurkannya. Tanpa centang tetap 12 jam. Batas tunggu server uji diperpanjang. Pemulihan: `git revert` commit ini, lalu restart `wa-maktab`.
+
+Verifikasi: 21 pengujian lulus; login dengan centang dicoba di server uji lokal; git diff --check lulus. Pemasangan di server diverifikasi terpisah. Satu uji dashboard sempat gagal menyalakan server uji sebelum batas tunggunya diperpanjang.
+
+Audit: [2026-12-06-04-34-53-098a2b.json](docs/change-audit/2026-12-06-04-34-53-098a2b.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-06 00:58:13 +07:00 | `public/autoreply.html` | — | 19–22 | centang Ingat saya | modified |
+| 2026-12-06 00:58:13 +07:00 | `public/index.html` | — | 20–23 | centang Ingat saya | modified |
+| 2026-12-06 00:58:13 +07:00 | `public/password.html` | — | 19–22 | centang Ingat saya | modified |
+| 2026-12-06 00:58:13 +07:00 | `public/report.html` | — | 19–22 | centang Ingat saya | modified |
+| 2026-12-06 00:58:13 +07:00 | `public/scheduler.html` | — | 19–22 | centang Ingat saya | modified |
+| 2026-12-06 00:58:13 +07:00 | `public/dashboard-auth.js` | 27–27 | 27–30 | login mengirim remember | modified |
+| 2026-12-06 00:58:20 +07:00 | `public/inbox.css` | 1–1 | 1–1 | build Tailwind | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/dashboard-password.js` | 3–3 | 3–3 | createPasswordStore.stamp | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/dashboard-password.js` | — | 40–41 | createPasswordStore.stamp | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/dashboard-sessions.js` | — | 1–80 | createSessionStore | added |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 3–3 | — | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | — | 39–39 | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 115–116 | — | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | — | 117–117 | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 146–147 | 145–146 | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 279–279 | — | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 281–287 | 279–281 | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 292–293 | 286–286 | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 315–320 | 308–308 | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:13 +07:00 | `src/server.js` | 398–398 | 386–387 | sesi login, logout, ganti password, SSE | modified |
+| 2026-12-06 00:58:40 +07:00 | `test/dashboard.test.js` | 31–31 | 31–31 | uji sesi tersimpan, batas tunggu server uji | modified |
+| 2026-12-06 00:58:40 +07:00 | `test/dashboard.test.js` | — | 124–167 | uji sesi tersimpan, batas tunggu server uji | modified |

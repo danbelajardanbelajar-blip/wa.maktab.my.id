@@ -24,7 +24,10 @@ function createDashboardAuth(el, { onExpired, onSignedIn }) {
     try {
       const response = await fetch('/api/auth/session', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: el.authPasswordInput.value }),
+        body: JSON.stringify({
+          password: el.authPasswordInput.value,
+          remember: Boolean(document.getElementById('authRemember')?.checked),
+        }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));

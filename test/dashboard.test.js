@@ -28,7 +28,7 @@ async function startServer(t, password, shared) {
     if (!shared) await rm(directory, { recursive: true, force: true, maxRetries: 3 });
   });
   const request = (route, options) => fetch(`http://127.0.0.1:${port}${route}`, options);
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < 200; attempt++) {
     try { if ((await request('/api/health')).ok) return request; } catch { /* Wait for listen. */ }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
@@ -117,6 +117,50 @@ test('changing the password needs the current one, ends other sessions, and surv
   await writeFile(path.join(directory, 'data', 'dashboard-password.json'), 'rusak');
   request = await startServer(t, password, directory);
   assert.equal((await login(password)).status, 503);
+  // Hook didaftarkan terakhir agar berjalan setelah semua server uji dihentikan.
+  t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 3 }));
+});
+
+test('remembered sessions survive a restart and end on logout or password change', async t => {
+  const password = 'fixture-remember';
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'wa-remember-'));
+  const json = { 'content-type': 'application/json' };
+  let request = await startServer(t, password, directory);
+  const login = async (remember, value = password) => {
+    const response = await request('/api/auth/session', { method: 'POST', headers: json, body: JSON.stringify({ password: value, remember }) });
+    const cookie = response.headers.get('set-cookie');
+    return { cookie, headers: { ...json, cookie: cookie.split(';')[0] } };
+  };
+  const brief = await login(false);
+  const kept = await login(true);
+  const leaving = await login(true);
+  assert.match(brief.cookie, /Max-Age=43200;/);
+  assert.match(kept.cookie, /Max-Age=2592000;/);
+  assert.equal((await request('/api/auth/session', { method: 'DELETE', headers: leaving.headers })).status, 204);
+  const stored = await readFile(path.join(directory, 'data', 'dashboard-sessions.json'), 'utf8');
+  assert.equal(stored.includes(kept.headers.cookie.split('=')[1]), false);
+  request = await startServer(t, password, directory);
+  const status = async (session, route = '/api/conversations') => (await request(route, { headers: session.headers })).status;
+  assert.equal(await status(kept), 200);
+  assert.equal(await status(brief), 401);
+  assert.equal(await status(leaving), 401);
+  const stream = await request('/api/events', { headers: kept.headers });
+  const reader = stream.body.getReader();
+  await reader.read();
+  const early = await Promise.race([reader.read(), new Promise(resolve => setTimeout(() => resolve('terbuka'), 200))]);
+  assert.equal(early, 'terbuka');
+  await reader.cancel();
+  // Password di .env yang diganti menggugurkan sesi tersimpan.
+  request = await startServer(t, 'fixture-other-env', directory);
+  assert.equal(await status(kept), 401);
+  request = await startServer(t, password, directory);
+  const other = await login(true);
+  const changed = await request('/api/auth/password', { method: 'POST', headers: kept.headers,
+    body: JSON.stringify({ currentPassword: password, newPassword: 'fixture-remember-new' }) });
+  assert.equal(changed.status, 200);
+  request = await startServer(t, password, directory);
+  assert.equal(await status(kept), 200);
+  assert.equal(await status(other), 401);
   // Hook didaftarkan terakhir agar berjalan setelah semua server uji dihentikan.
   t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 3 }));
 });
