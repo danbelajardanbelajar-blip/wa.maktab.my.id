@@ -492,3 +492,12 @@ Audit: [2026-12-06-00-20-51-df3e3c.json](docs/change-audit/2026-12-06-00-20-51-d
 | 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 466–466 | sumber wa.autoreply dan filter localhost | modified |
 | 2026-12-06 00:20:01 +07:00 | `test/notifier.test.js` | 15–16 | 15–16 | pengujian autoreply | modified |
 | 2026-12-06 00:20:01 +07:00 | `test/notifier.test.js` | — | 187–236 | pengujian autoreply | modified |
+
+## [2026-12-06 00:21:28 +07:00] — Pasang pelaporan penanya autoreply di server
+
+Perubahan operasional atas persetujuan pengguna.
+
+- Server: wa.maktab `194a11c` (sebelumnya `8cc1c44`); `wa-maktab` di-restart; tidak ada perubahan `.env`.
+- Verifikasi: 9 pengujian notifier lulus di server; 12 sumber terbaca; layanan aktif; health HTTP 200; watermark `wa.autoreply` terbentuk. Uji baca pada pesan terbaru: 6 pesan masuk, 1 dikenali sebagai pertanyaan dan bernama.
+- Belum teramati: laporan WhatsApp yang memuat bagian autoreply.
+- Mengembalikan: `git revert 194a11c`, push, pull di server, lalu restart `wa-maktab`.
