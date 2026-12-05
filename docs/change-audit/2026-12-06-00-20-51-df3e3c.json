@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-06 00:20:51 +07:00",
+  "title": "Laporkan penanya autoreply dengan nomor HP",
+  "baseCommit": "8cc1c443b19249a7cfc348bfa7664e91d0cc5226",
+  "checks": "Sintaks JavaScript dan 15 pengujian lulus di lokal (satu uji dashboard gagal start server pada putaran pertama, lulus saat diulang); git diff --check lulus. Pemasangan di server diverifikasi terpisah.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": "src/notifier.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:20:01 +07:00",
+      "stagedSha256": "f5088019d8cb6a807de7670e549e176d2cb25136a54a953794c9650afae8e4d8",
+      "diffSha256": "1b105b472c246b534340f55953ab4fac365a0fce1a83c97e6db6095e1560defd",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 36,
+            "count": 0
+          },
+          "after": {
+            "line": 37,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 42,
+            "count": 0
+          },
+          "after": {
+            "line": 44,
+            "count": 3
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 68,
+            "count": 1
+          },
+          "after": {
+            "line": 72,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 69,
+            "count": 0
+          },
+          "after": {
+            "line": 74,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 74,
+            "count": 0
+          },
+          "after": {
+            "line": 80,
+            "count": 17
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 101,
+            "count": 1
+          },
+          "after": {
+            "line": 123,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 162,
+            "count": 1
+          },
+          "after": {
+            "line": 184,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 164,
+            "count": 1
+          },
+          "after": {
+            "line": 186,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 166,
+            "count": 1
+          },
+          "after": {
+            "line": 188,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 168,
+            "count": 1
+          },
+          "after": {
+            "line": 190,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 175,
+            "count": 0
+          },
+          "after": {
+            "line": 198,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 230,
+            "count": 0
+          },
+          "after": {
+            "line": 254,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 234,
+            "count": 1
+          },
+          "after": {
+            "line": 258,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 276,
+            "count": 1
+          },
+          "after": {
+            "line": 300,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        },
+        {
+          "before": {
+            "line": 441,
+            "count": 0
+          },
+          "after": {
+            "line": 466,
+            "count": 1
+          },
+          "section": "sumber wa.autoreply dan filter localhost"
+        }
+      ]
+    },
+    {
+      "file": "test/notifier.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:20:01 +07:00",
+      "stagedSha256": "9e4666e6c506e912a9dc841d4903ec6e12d0a332ad34105a395257f88a3e0ae4",
+      "diffSha256": "389bbc6ae06d6b37b9b821823bf48def896b263190203deda66991357b776119",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 15,
+            "count": 2
+          },
+          "after": {
+            "line": 15,
+            "count": 2
+          },
+          "section": "pengujian autoreply"
+        },
+        {
+          "before": {
+            "line": 186,
+            "count": 0
+          },
+          "after": {
+            "line": 187,
+            "count": 50
+          },
+          "section": "pengujian autoreply"
+        }
+      ]
+    }
+  ]
+}

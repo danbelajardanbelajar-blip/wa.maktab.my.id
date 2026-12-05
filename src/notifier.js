@@ -34,12 +34,16 @@ const CATEGORIES = [
   ['maktab.search', 'Maktab cari', 'Maktab: pencarian'],
   ['maktab.ask', 'Maktab tanya AI', 'Maktab: tanya AI'],
   ['maktab.user', 'Maktab user', 'Maktab: user baru'],
+  ['wa.autoreply', 'WA autoreply', 'WA: pertanyaan autoreply'],
 ];
 
 const item = (row, text, n = 1) => ({ ip: clean(row.ip, 45), text, n });
 // Kejadian dari akun atau sesi admin tidak dilaporkan.
 const isAdmin = row => row.role === 'admin' || Number(row.is_admin) === 1;
 const each = format => rows => rows.map(format).filter(Boolean);
+// Panggilan autoreply WA ke maktab.my.id datang dari server ini sendiri; penanyanya dilaporkan lewat wa.autoreply.
+const LOCAL_IPS = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+const isAutoReplyCall = row => row.user_agent === 'node' && LOCAL_IPS.includes(row.ip);
 
 function formatQuestions(rows) {
   const groups = new Map();
@@ -65,12 +69,30 @@ const lppaiAttempt = (db, table) => ({
   format: each(row => !isAdmin(row) && item(row, `${clean(row.name, 60)} (${clean(row.nim, 30)})`)),
 });
 
-const sqlite = (table, select, format) => ({
+const sqlite = (table, select, format, db) => ({
   type: 'sqlite',
+  db,
   max: `SELECT COALESCE(MAX(id), 0) AS id FROM ${table}`,
   rows: after => `${select(after)} LIMIT ${BATCH}`,
   format,
 });
+
+// Penanya autoreply dikenali dari nomor HP (dan nama kontak), bukan IP.
+function autoReplySource(waDb, ownNumber) {
+  return sqlite('messages', after => `SELECT m.id, m.wa_id, m.body, c.name,
+      (SELECT group_concat(keyword) FROM auto_replies
+        WHERE is_active = 1 AND match_type = 'starts_with' AND action_type LIKE 'maktabah%') AS keywords
+    FROM messages m LEFT JOIN contacts c ON c.wa_id = m.wa_id
+    WHERE m.id > ${after} AND m.direction = 'in' ORDER BY m.id`,
+  each(row => {
+    const body = String(row.body || '').trim().toLowerCase();
+    const asked = String(row.keywords || '').split(',')
+      .map(keyword => keyword.trim().toLowerCase()).some(keyword => keyword && body.startsWith(keyword));
+    if (!asked || row.wa_id === ownNumber) return false;
+    const name = clean(row.name, 40);
+    return { ip: name === '-' ? row.wa_id : `${row.wa_id} (${name})`, text: clean(row.body, 100), n: 1 };
+  }), waDb);
+}
 
 // Diperkecil karena nomor inode (terutama di Windows) dapat melampaui bilangan bulat aman.
 const fileId = stat => stat.ino % 2147483647;
@@ -98,7 +120,7 @@ function readLines(file, offset) {
   }
 }
 
-export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
+export function buildSources({ quizbDb, lppaiDb, maktabDb, waDb, to, visitLog }) {
   const sources = {};
   for (const name of [quizbDb, lppaiDb]) {
     if (name && !/^\w+$/.test(name)) throw new Error(`Nama database tidak valid: ${name}`);
@@ -159,13 +181,13 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
     each(row => row.sender === 'visitor' && item(row,
       `${clean(row.name || 'Pengunjung', 40)}: ${clean(row.body, 200)}${row.attachment_name ? ` [lampiran ${clean(row.attachment_name, 40)}]` : ''}`)));
     sources['maktab.search'] = sqlite('search_logs', after =>
-      `SELECT s.id, s.query, s.result_count, s.ip, u.role FROM search_logs s LEFT JOIN users u ON u.id = s.user_id
+      `SELECT s.id, s.query, s.result_count, s.ip, s.user_agent, u.role FROM search_logs s LEFT JOIN users u ON u.id = s.user_id
       WHERE s.id > ${after} ORDER BY s.id`,
-    each(row => !isAdmin(row) && item(row, `${clean(row.query, 60)} [${row.result_count ?? '-'}]`)));
+    each(row => !isAdmin(row) && !isAutoReplyCall(row) && item(row, `${clean(row.query, 60)} [${row.result_count ?? '-'}]`)));
     sources['maktab.ask'] = sqlite('ask_logs', after =>
-      `SELECT a.id, a.question, a.ip, u.role FROM ask_logs a LEFT JOIN users u ON u.id = a.user_id
+      `SELECT a.id, a.question, a.ip, a.user_agent, u.role FROM ask_logs a LEFT JOIN users u ON u.id = a.user_id
       WHERE a.id > ${after} ORDER BY a.id`,
-    each(row => !isAdmin(row) && item(row, clean(row.question, 100))));
+    each(row => !isAdmin(row) && !isAutoReplyCall(row) && item(row, clean(row.question, 100))));
     sources['maktab.user'] = sqlite('users', after =>
       `SELECT u.id, u.name, u.email, u.role, COALESCE(
         (SELECT s.ip FROM search_logs s WHERE s.user_id = u.id AND s.ip IS NOT NULL ORDER BY s.id DESC LIMIT 1),
@@ -173,6 +195,7 @@ export function buildSources({ quizbDb, lppaiDb, maktabDb, visitLog }) {
       FROM users u WHERE u.id > ${after} ORDER BY u.id`,
     each(row => !isAdmin(row) && item(row, `${clean(row.name, 60)} (${clean(row.email, 60)})`)));
   }
+  if (waDb) sources['wa.autoreply'] = autoReplySource(waDb, to);
   if (visitLog) sources.visit = { type: 'log', path: visitLog, format: formatVisits };
   return sources;
 }
@@ -228,10 +251,11 @@ function detailLines(events) {
       if (!byIp.has(event.ip)) byIp.set(event.ip, []);
       byIp.get(event.ip).push(event);
     }
+    const prefix = key.startsWith('wa.') ? '' : 'IP ';
     for (const [ip, group] of byIp) {
       for (let start = 0; start < group.length; start += 3) {
         const chunk = group.slice(start, start + 3);
-        result.push({ title: `*${title}*`, text: `• IP ${ip}: ${chunk.map(event => event.text).join('; ')}`, events: chunk });
+        result.push({ title: `*${title}*`, text: `• ${prefix}${ip}: ${chunk.map(event => event.text).join('; ')}`, events: chunk });
       }
     }
   }
@@ -273,7 +297,7 @@ export function buildReport(all, from, to) {
 export function createQuery({ mysqlBin = 'mysql', mysqlDefaults, maktabDb }) {
   return (source, sql) => {
     if (source.type === 'sqlite') {
-      const db = new DatabaseSync(maktabDb, { readOnly: true });
+      const db = new DatabaseSync(source.db || maktabDb, { readOnly: true });
       try {
         db.exec('PRAGMA busy_timeout = 2000');
         return Promise.resolve(db.prepare(sql).all());
@@ -439,6 +463,7 @@ export function readConfig(env = process.env) {
     quizbDb: env.NOTIFY_QUIZB_DB || '',
     lppaiDb: env.NOTIFY_LPPAI_DB || '',
     maktabDb: env.NOTIFY_MAKTAB_DB || '',
+    waDb: path.resolve('data', 'wa.db'),
     mysqlBin: env.NOTIFY_MYSQL_BIN || 'mysql',
     mysqlDefaults: env.NOTIFY_MYSQL_DEFAULTS || '',
     visitLog: env.NOTIFY_VISIT_LOG || '',

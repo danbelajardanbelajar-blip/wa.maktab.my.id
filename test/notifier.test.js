@@ -12,8 +12,8 @@ function fixture(t) {
   const db = new DatabaseSync(maktabDb);
   db.exec(`
     CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, role TEXT DEFAULT 'user');
-    CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, mode TEXT, result_count INTEGER, ip TEXT, user_id INTEGER);
-    CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT, ip TEXT, user_id INTEGER);
+    CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, mode TEXT, result_count INTEGER, ip TEXT, user_agent TEXT, user_id INTEGER);
+    CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT, ip TEXT, user_agent TEXT, user_id INTEGER);
     CREATE TABLE visitor_message_threads (id INTEGER PRIMARY KEY, name TEXT, ip TEXT);
     CREATE TABLE visitor_messages (id INTEGER PRIMARY KEY, thread_id INTEGER, sender TEXT, body TEXT, attachment_name TEXT);
     INSERT INTO search_logs (query, mode, result_count) VALUES ('riwayat lama', 'text', 1);
@@ -183,4 +183,54 @@ test('soal digabung per kuis dan login gagal tidak dikirim', () => {
   assert.match(questions[0].text, /Fikih: 2 soal, mis\. "A"/);
   assert.equal(sources['lppai.login'].format([{ id: 1, status: 'failed' }, { id: 2, status: 'success', name: 'Ali' }]).length, 1);
   assert.throws(() => buildSources({ quizbDb: 'a;drop' }));
+});
+
+test('penanya autoreply dilaporkan dengan nomor dan nama, bukan IP server', async t => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'wa-auto-'));
+  const maktabDb = path.join(directory, 'maktab.db');
+  const waDb = path.join(directory, 'wa.db');
+  const maktab = new DatabaseSync(maktabDb);
+  const wa = new DatabaseSync(waDb);
+  maktab.exec(`
+    CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, role TEXT);
+    CREATE TABLE search_logs (id INTEGER PRIMARY KEY, query TEXT, result_count INTEGER, ip TEXT, user_agent TEXT, user_id INTEGER);
+    CREATE TABLE ask_logs (id INTEGER PRIMARY KEY, question TEXT, ip TEXT, user_agent TEXT, user_id INTEGER);
+  `);
+  wa.exec(`
+    CREATE TABLE contacts (wa_id TEXT PRIMARY KEY, name TEXT);
+    CREATE TABLE messages (id INTEGER PRIMARY KEY, wa_id TEXT, direction TEXT, body TEXT);
+    CREATE TABLE auto_replies (keyword TEXT, match_type TEXT, action_type TEXT, is_active INTEGER);
+    INSERT INTO auto_replies VALUES ('tanya', 'starts_with', 'maktabah_ai', 1),
+      ('cari, cari pdf', 'starts_with', 'maktabah_search', 1), ('', 'fallback', 'static', 1);
+    INSERT INTO contacts VALUES ('628111', 'Ahmad'), ('628222', ''), ('628999', 'Pemilik');
+    INSERT INTO messages (wa_id, direction, body) VALUES ('628111', 'in', 'cari riwayat lama');
+  `);
+  const config = { waDb, maktabDb, to: '628999' };
+  const sent = [];
+  const sources = Object.fromEntries(Object.entries(buildSources(config))
+    .filter(([key]) => ['maktab.search', 'maktab.ask', 'wa.autoreply'].includes(key)));
+  const notifier = createNotifier({
+    statePath: path.join(directory, 'notify.db'), sources, query: createQuery(config),
+    send: async body => sent.push(body), lastInbound: () => 1000, now: () => 1000, delayMs: 0,
+    log: { warn() {}, error(message) { assert.fail(message); } },
+  });
+  t.after(() => { notifier.close(); maktab.close(); wa.close(); rmSync(directory, { recursive: true, force: true }); });
+  await notifier.tick();
+  wa.exec(`INSERT INTO messages (wa_id, direction, body) VALUES
+    ('628111', 'in', 'Tanya hukum qunut'), ('628222', 'in', 'cari pdf fathul qorib'),
+    ('628111', 'in', 'terima kasih'), ('628111', 'in', '2'),
+    ('628111', 'out', 'cari balasan'), ('628999', 'in', 'cari uji pemilik')`);
+  maktab.exec(`
+    INSERT INTO ask_logs (question, ip, user_agent) VALUES ('hukum qunut', '127.0.0.1', 'node');
+    INSERT INTO search_logs (query, result_count, ip, user_agent) VALUES
+      ('dari autoreply', 1, '::ffff:127.0.0.1', 'node'), ('dari web', 4, '10.0.0.2', 'Mozilla/5.0');
+  `);
+  await notifier.tick();
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /WA autoreply +2 +2/);
+  assert.match(sent[0], /Total +3/);
+  assert.match(sent[0], /• 628111 \(Ahmad\): Tanya hukum qunut/);
+  assert.match(sent[0], /• 628222: cari pdf fathul qorib/);
+  assert.match(sent[0], /• IP 10\.0\.0\.2: dari web \[4\]/);
+  assert.doesNotMatch(sent[0], /127\.0\.0\.1|dari autoreply|terima kasih|balasan|pemilik|riwayat lama/);
 });

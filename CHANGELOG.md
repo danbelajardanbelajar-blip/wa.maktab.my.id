@@ -462,3 +462,33 @@ Audit: [2026-12-04-22-52-40-fc6a32.json](docs/change-audit/2026-12-04-22-52-40-f
 |---|---|---|---|---|---|
 | 2026-12-04 22:52:40 +07:00 | `deploy/nginx-wa-visits.conf` | — | 25–31 | map wa_server dan wa_visit | modified |
 | 2026-12-04 22:52:40 +07:00 | `deploy/nginx-wa-visits.conf` | 26–26 | 33–33 | map wa_server dan wa_visit | modified |
+
+## [2026-12-06 00:20:51 +07:00] — Laporkan penanya autoreply dengan nomor HP
+
+Waktu pencatatan: **2026-12-06 00:20:51 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `8cc1c44`.
+
+Alasan: pertanyaan lewat autoreply tercatat di maktab sebagai IP server. Kini penanya autoreply (kata kunci maktabah) dilaporkan dengan nomor dan nama kontak dari `data/wa.db`; panggilan localhost ber-user-agent `node` dibuang dari pencarian dan tanya AI Maktab; nomor `NOTIFY_TO` dikecualikan. Web dan APK tetap ber-IP.
+
+Verifikasi: Sintaks JavaScript dan 15 pengujian lulus di lokal (satu uji dashboard gagal start server pada putaran pertama, lulus saat diulang); git diff --check lulus. Pemasangan di server diverifikasi terpisah.
+
+Audit: [2026-12-06-00-20-51-df3e3c.json](docs/change-audit/2026-12-06-00-20-51-df3e3c.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 37–37 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 44–46 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 68–68 | 72–72 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 74–74 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 80–96 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 101–101 | 123–123 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 162–162 | 184–184 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 164–164 | 186–186 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 166–166 | 188–188 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 168–168 | 190–190 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 198–198 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 254–254 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 234–234 | 258–258 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | 276–276 | 300–300 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `src/notifier.js` | — | 466–466 | sumber wa.autoreply dan filter localhost | modified |
+| 2026-12-06 00:20:01 +07:00 | `test/notifier.test.js` | 15–16 | 15–16 | pengujian autoreply | modified |
+| 2026-12-06 00:20:01 +07:00 | `test/notifier.test.js` | — | 187–236 | pengujian autoreply | modified |
