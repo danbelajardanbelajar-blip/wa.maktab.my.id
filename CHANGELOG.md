@@ -664,3 +664,12 @@ Audit: [2026-12-06-04-34-53-098a2b.json](docs/change-audit/2026-12-06-04-34-53-0
 | 2026-12-06 00:58:13 +07:00 | `src/server.js` | 398–398 | 386–387 | sesi login, logout, ganti password, SSE | modified |
 | 2026-12-06 00:58:40 +07:00 | `test/dashboard.test.js` | 31–31 | 31–31 | uji sesi tersimpan, batas tunggu server uji | modified |
 | 2026-12-06 00:58:40 +07:00 | `test/dashboard.test.js` | — | 124–167 | uji sesi tersimpan, batas tunggu server uji | modified |
+
+## [2026-12-06 04:36:41 +07:00] — Pasang centang "Ingat saya" di server
+
+Perubahan operasional atas persetujuan pengguna.
+
+- Server: wa.maktab `74e9d8a` (sebelumnya `ee28f40`); `wa-maktab` di-restart; tidak ada perubahan `.env`.
+- Verifikasi: 18 pengujian notifier dan dashboard lulus di server; layanan aktif; `/api/health` HTTP 200; centang ada di kelima halaman; `/api/conversations` tanpa sesi 401.
+- Belum teramati: login dengan centang memakai password operator di server.
+- Mengembalikan: `git revert 74e9d8a`, push, pull di server, lalu restart `wa-maktab`.
