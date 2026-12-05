@@ -585,3 +585,38 @@ Perubahan operasional atas persetujuan pengguna.
 - Verifikasi: 12 pengujian notifier lulus di server; 12 sumber terbaca; layanan aktif; `/report` HTTP 200 dan `/api/report` tanpa sesi 401.
 - Belum teramati: penyimpanan pengaturan lewat sesi operator di server dan laporan yang memuat pertanyaan dari nomor penerima.
 - Mengembalikan: `git revert 9dadd02`, push, pull di server, lalu restart `wa-maktab`.
+
+## [2026-12-06 00:43:56 +07:00] — Halaman ganti password dashboard
+
+Waktu pencatatan: **2026-12-06 00:43:56 +07:00**. Waktu pada tabel adalah modifikasi terakhir file. Baris sebelum mengacu pada commit `301fd9e`.
+
+Alasan: pengguna meminta password dapat diganti dari web. Halaman `/password` meminta password saat ini, menyimpan hash scrypt password baru di `data/dashboard-password.json` (menggantikan `APP_PASSWORD`), mengeluarkan sesi lain, dan membatasi percobaan. Berkas hash yang rusak mengunci dashboard. Pemulihan: hapus berkas itu lalu restart.
+
+Verifikasi: 20 pengujian lulus; ganti password dicoba di server uji lokal; git diff --check lulus. Pemasangan di server diverifikasi terpisah.
+
+Audit: [2026-12-06-00-43-56-f3be1f.json](docs/change-audit/2026-12-06-00-43-56-f3be1f.json).
+
+| Modifikasi terakhir (WIB) | File | Baris sebelum | Baris sesudah | Bagian / simbol | Perubahan |
+|---|---|---|---|---|---|
+| 2026-12-06 00:43:15 +07:00 | `.env.example` | — | 10–10 | APP_PASSWORD | modified |
+| 2026-12-06 00:39:19 +07:00 | `public/autoreply.html` | — | 50–52 | navigasi Ganti Password | modified |
+| 2026-12-06 00:39:19 +07:00 | `public/index.html` | — | 102–104 | navigasi Ganti Password | modified |
+| 2026-12-06 00:39:19 +07:00 | `public/scheduler.html` | — | 99–101 | navigasi Ganti Password | modified |
+| 2026-12-06 00:39:19 +07:00 | `public/report.html` | — | 49–51 | navigasi Ganti Password | modified |
+| 2026-12-06 00:39:19 +07:00 | `public/report.html` | — | 67–67 | navigasi Ganti Password | modified |
+| 2026-12-06 00:39:20 +07:00 | `public/password.html` | — | 1–170 | halaman ganti password | added |
+| 2026-12-06 00:39:19 +07:00 | `src/dashboard-password.js` | — | 1–49 | createPasswordStore | added |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | 3–3 | 3–3 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | — | 39–39 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | 117–117 | 118–118 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | — | 128–141 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | 129–129 | 144–144 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | 253–253 | 268–268 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | 255–255 | 270–270 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | 257–267 | 272–277 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | — | 279–279 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:39:19 +07:00 | `src/server.js` | — | 298–327 | sesi, /api/auth/password, /password | modified |
+| 2026-12-06 00:42:35 +07:00 | `test/dashboard.test.js` | 4–4 | 4–4 | pengujian ganti password | modified |
+| 2026-12-06 00:42:35 +07:00 | `test/dashboard.test.js` | 10–11 | 10–11 | pengujian ganti password | modified |
+| 2026-12-06 00:42:35 +07:00 | `test/dashboard.test.js` | 28–28 | 28–28 | pengujian ganti password | modified |
+| 2026-12-06 00:42:35 +07:00 | `test/dashboard.test.js` | — | 91–123 | pengujian ganti password | modified |

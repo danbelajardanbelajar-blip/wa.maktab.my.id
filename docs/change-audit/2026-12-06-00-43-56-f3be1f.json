@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-06 00:43:56 +07:00",
+  "title": "Halaman ganti password dashboard",
+  "baseCommit": "301fd9ef56c4ce8e408c06d32e8557131dc836a4",
+  "checks": "20 pengujian lulus; ganti password dicoba di server uji lokal; git diff --check lulus. Pemasangan di server diverifikasi terpisah.",
+  "timestampMeaning": "recordedAt adalah waktu pencatatan; lastFileModifiedAt adalah mtime terakhir file.",
+  "records": [
+    {
+      "file": ".env.example",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:43:15 +07:00",
+      "stagedSha256": "6b7c7f98adcb06ce392eb37c9aeb135243689063799bc97983681c3f3047c476",
+      "diffSha256": "99b421b588e507207b72fd98eb1ff32a97c1510b93b858d083a4cf49c543456b",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 9,
+            "count": 0
+          },
+          "after": {
+            "line": 10,
+            "count": 1
+          },
+          "section": "APP_PASSWORD"
+        }
+      ]
+    },
+    {
+      "file": "public/autoreply.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:39:19 +07:00",
+      "stagedSha256": "466126b09ccf4885c730497f2c0d460d859e20bca5ff97638ae5d47bb3adf0b7",
+      "diffSha256": "44432e920a6963e58981cdb27880a117da3a2de9afe4ca773dd972c7b04b7f29",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 49,
+            "count": 0
+          },
+          "after": {
+            "line": 50,
+            "count": 3
+          },
+          "section": "navigasi Ganti Password"
+        }
+      ]
+    },
+    {
+      "file": "public/index.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:39:19 +07:00",
+      "stagedSha256": "8516497a093307a16568793d32c4db24db2327a134d9afbf2f83a13c3fda31be",
+      "diffSha256": "78b051764ca08a6fff0a10aa443354110ed5368e118cc4339bc112e0b388d045",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 101,
+            "count": 0
+          },
+          "after": {
+            "line": 102,
+            "count": 3
+          },
+          "section": "navigasi Ganti Password"
+        }
+      ]
+    },
+    {
+      "file": "public/scheduler.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:39:19 +07:00",
+      "stagedSha256": "00bc166caa7b8bc7b12d3f3b2f9adc8c0bbcdf54f39c3535f2859b5e1be94d21",
+      "diffSha256": "21d3d7f7197645c24632311e6c093ed497d24ada8cb8d250a61581a63e64cb32",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 98,
+            "count": 0
+          },
+          "after": {
+            "line": 99,
+            "count": 3
+          },
+          "section": "navigasi Ganti Password"
+        }
+      ]
+    },
+    {
+      "file": "public/report.html",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:39:19 +07:00",
+      "stagedSha256": "a1020415c5f059c8256f43f61cde9e7dfeb672f8464e06f1bc954fbd239a8092",
+      "diffSha256": "ed7409dce0ab76249fe15d9d68cdb778786b9f8a6decbe0abc5638bfe1461d96",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 48,
+            "count": 0
+          },
+          "after": {
+            "line": 49,
+            "count": 3
+          },
+          "section": "navigasi Ganti Password"
+        },
+        {
+          "before": {
+            "line": 63,
+            "count": 0
+          },
+          "after": {
+            "line": 67,
+            "count": 1
+          },
+          "section": "navigasi Ganti Password"
+        }
+      ]
+    },
+    {
+      "file": "public/password.html",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-06 00:39:20 +07:00",
+      "stagedSha256": "1c131e92e731dfaf0f5e52e110d5406a861516f1483dbb01a28fbf45477dae94",
+      "diffSha256": "bcb0720057513d3f67d24799142934fc273c08f07b132fd35ecb4e5fb2e720c4",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 170
+          },
+          "section": "halaman ganti password"
+        }
+      ]
+    },
+    {
+      "file": "src/dashboard-password.js",
+      "status": "added",
+      "lastFileModifiedAt": "2026-12-06 00:39:19 +07:00",
+      "stagedSha256": "a64cdcc464f98ffbfe2a3a20ab02690c4d32f0e4ed9e79c548bdb03decf3241f",
+      "diffSha256": "330a68657c286138f8f5e6462b9e6515fe48eb354fd87803128dca871bd1d9fa",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 0,
+            "count": 0
+          },
+          "after": {
+            "line": 1,
+            "count": 49
+          },
+          "section": "createPasswordStore"
+        }
+      ]
+    },
+    {
+      "file": "src/server.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:39:19 +07:00",
+      "stagedSha256": "10c883355c0b393d2e84f2f3e6e8ebfa9c5886d1c60c1831a360a51687c038fb",
+      "diffSha256": "27444c5d2c4dfd1d63541f19a40a2454edac603361732fd0ba13bf97fd7028d3",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 3,
+            "count": 1
+          },
+          "after": {
+            "line": 3,
+            "count": 1
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 38,
+            "count": 0
+          },
+          "after": {
+            "line": 39,
+            "count": 1
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 117,
+            "count": 1
+          },
+          "after": {
+            "line": 118,
+            "count": 1
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 126,
+            "count": 0
+          },
+          "after": {
+            "line": 128,
+            "count": 14
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 129,
+            "count": 1
+          },
+          "after": {
+            "line": 144,
+            "count": 1
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 253,
+            "count": 1
+          },
+          "after": {
+            "line": 268,
+            "count": 1
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 255,
+            "count": 1
+          },
+          "after": {
+            "line": 270,
+            "count": 1
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 257,
+            "count": 11
+          },
+          "after": {
+            "line": 272,
+            "count": 6
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 268,
+            "count": 0
+          },
+          "after": {
+            "line": 279,
+            "count": 1
+          },
+          "section": "sesi, /api/auth/password, /password"
+        },
+        {
+          "before": {
+            "line": 286,
+            "count": 0
+          },
+          "after": {
+            "line": 298,
+            "count": 30
+          },
+          "section": "sesi, /api/auth/password, /password"
+        }
+      ]
+    },
+    {
+      "file": "test/dashboard.test.js",
+      "status": "modified",
+      "lastFileModifiedAt": "2026-12-06 00:42:35 +07:00",
+      "stagedSha256": "d6b25cfae745091a852a3e83a16b1b6ef2c61613bdee2c812c6d9c9790472c58",
+      "diffSha256": "7f75452e8876b8bd7ee2a896c56279f47a0d69813606f8fbe4c2c3a99fbaa9f4",
+      "symbols": [],
+      "hunks": [
+        {
+          "before": {
+            "line": 4,
+            "count": 1
+          },
+          "after": {
+            "line": 4,
+            "count": 1
+          },
+          "section": "pengujian ganti password"
+        },
+        {
+          "before": {
+            "line": 10,
+            "count": 2
+          },
+          "after": {
+            "line": 10,
+            "count": 2
+          },
+          "section": "pengujian ganti password"
+        },
+        {
+          "before": {
+            "line": 28,
+            "count": 1
+          },
+          "after": {
+            "line": 28,
+            "count": 1
+          },
+          "section": "pengujian ganti password"
+        },
+        {
+          "before": {
+            "line": 90,
+            "count": 0
+          },
+          "after": {
+            "line": 91,
+            "count": 33
+          },
+          "section": "pengujian ganti password"
+        }
+      ]
+    }
+  ]
+}

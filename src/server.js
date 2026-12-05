@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Kirim } from '@kirimdev/sdk';
@@ -36,6 +36,7 @@ import {
   updateSchedule,
   upsertContact,
 } from './db.js';
+import { MAX_LENGTH, MIN_LENGTH, createPasswordStore } from './dashboard-password.js';
 import { readConfig, startNotifier } from './notifier.js';
 import { CATEGORIES, SITES, createSettingsStore, defaultSettings, mergeSettings } from './report-settings.js';
 
@@ -114,7 +115,7 @@ const sessionCookie = 'wa_dashboard_session';
 const sessionLifetime = 12 * 60 * 60 * 1000;
 const dashboardSessions = new Map();
 const loginAttempts = new Map();
-const passwordDigest = createHash('sha256').update(APP_PASSWORD).digest();
+const passwords = createPasswordStore(path.resolve('data', 'dashboard-password.json'), APP_PASSWORD);
 
 function sameOrigin(req) {
   return !req.headers.origin || req.headers.origin === `${req.protocol}://${req.get('host')}`;
@@ -124,9 +125,23 @@ function sessionToken(req) {
   return /(?:^|;\s*)wa_dashboard_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
 }
 
+// Membatasi tebakan password per IP; dihitung sebelum diperiksa agar permintaan serentak ikut terbatas.
+function allowPasswordAttempt(req, res) {
+  const now = Date.now();
+  for (const [ip, attempt] of loginAttempts) if (attempt.resetAt <= now) loginAttempts.delete(ip);
+  const attempt = loginAttempts.get(req.ip) || { count: 0, resetAt: now + 60000 };
+  if (attempt.count >= 10 || (!loginAttempts.has(req.ip) && loginAttempts.size >= 4096)) {
+    res.set('Retry-After', '60').status(429).json({ error: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.' });
+    return false;
+  }
+  attempt.count++;
+  loginAttempts.set(req.ip, attempt);
+  return true;
+}
+
 function requireAuth(req, res, next) {
   res.set('Cache-Control', 'no-store');
-  if (!APP_PASSWORD) return res.status(503).json({ error: 'Akses dashboard belum dikonfigurasi.' });
+  if (!passwords.configured()) return res.status(503).json({ error: 'Akses dashboard belum dikonfigurasi.' });
   if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return res.sendStatus(403);
   const session = dashboardSessions.get(sessionToken(req));
   if (!session || session.expiresAt <= Date.now()) return res.status(401).json({ error: 'Masuk ke dashboard untuk melanjutkan.' });
@@ -250,22 +265,18 @@ app.post(
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-app.post('/api/auth/session', (req, res) => {
+app.post('/api/auth/session', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  if (!APP_PASSWORD) return res.status(503).json({ error: 'Akses dashboard belum dikonfigurasi.' });
+  if (!passwords.configured()) return res.status(503).json({ error: 'Akses dashboard belum dikonfigurasi.' });
   if (!sameOrigin(req)) return res.sendStatus(403);
+  if (!allowPasswordAttempt(req, res)) return undefined;
+  try {
+    if (!await passwords.verify(req.body?.password)) return res.status(401).json({ error: 'Password salah.' });
+  } catch (err) {
+    console.error('[Auth] Gagal memeriksa password:', err.message);
+    return res.status(500).json({ error: 'Belum bisa masuk. Coba lagi.' });
+  }
   const now = Date.now();
-  for (const [ip, attempt] of loginAttempts) if (attempt.resetAt <= now) loginAttempts.delete(ip);
-  const attempt = loginAttempts.get(req.ip) || { count: 0, resetAt: now + 60000 };
-  if (attempt.count >= 10 || (!loginAttempts.has(req.ip) && loginAttempts.size >= 4096)) {
-    return res.set('Retry-After', '60').status(429).json({ error: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.' });
-  }
-  const provided = req.body?.password;
-  if (typeof provided !== 'string' || provided.length > 1024 || !timingSafeEqual(createHash('sha256').update(provided).digest(), passwordDigest)) {
-    attempt.count++;
-    loginAttempts.set(req.ip, attempt);
-    return res.status(401).json({ error: 'Password salah.' });
-  }
   loginAttempts.delete(req.ip);
   for (const [token, session] of dashboardSessions) if (session.expiresAt <= now) dashboardSessions.delete(token);
   const previous = sessionToken(req);
@@ -282,6 +293,36 @@ app.delete('/api/auth/session', requireAuth, (req, res) => {
   dashboardSessions.delete(sessionToken(req));
   res.clearCookie(sessionCookie, { httpOnly: true, secure: req.secure, sameSite: 'strict' });
   return res.sendStatus(204);
+});
+
+// 400 dipakai untuk password lama yang salah; 401 berarti sesi berakhir.
+app.post('/api/auth/password', requireAuth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof newPassword !== 'string' || newPassword.length < MIN_LENGTH || newPassword.length > MAX_LENGTH) {
+    return res.status(400).json({ error: `Password baru harus ${MIN_LENGTH} sampai ${MAX_LENGTH} karakter.` });
+  }
+  if (newPassword === currentPassword) return res.status(400).json({ error: 'Password baru harus berbeda dari yang lama.' });
+  if (!allowPasswordAttempt(req, res)) return undefined;
+  try {
+    if (!await passwords.verify(currentPassword)) return res.status(400).json({ error: 'Password saat ini salah.' });
+    await passwords.set(newPassword);
+  } catch (err) {
+    console.error('[Auth] Gagal mengganti password:', err.message);
+    return res.status(500).json({ error: 'Password gagal disimpan.' });
+  }
+  loginAttempts.delete(req.ip);
+  // Perangkat lain harus masuk ulang dengan password baru.
+  const keep = sessionToken(req);
+  for (const [token, session] of dashboardSessions) {
+    if (token === keep) continue;
+    for (const stream of session.streams) stream.end();
+    dashboardSessions.delete(token);
+  }
+  return res.json({ ok: true });
+});
+
+app.get('/password', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'password.html'));
 });
 
 app.get('/scheduler', (_req, res) => {

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-async function startServer(t, password) {
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'wa-dashboard-'));
+async function startServer(t, password, shared) {
+  const directory = shared || await mkdtemp(path.join(os.tmpdir(), 'wa-dashboard-'));
   const probe = net.createServer().listen(0, '127.0.0.1');
   await once(probe, 'listening');
   const port = probe.address().port;
@@ -25,7 +25,7 @@ async function startServer(t, password) {
       child.kill();
       await stopped;
     }
-    await rm(directory, { recursive: true, force: true, maxRetries: 3 });
+    if (!shared) await rm(directory, { recursive: true, force: true, maxRetries: 3 });
   });
   const request = (route, options) => fetch(`http://127.0.0.1:${port}${route}`, options);
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -86,6 +86,39 @@ test('report settings require a session, reject bad input, and persist', async t
   assert.equal(data.status.running, false);
   assert.equal((await request('/api/report/preview', { method: 'POST', headers })).status, 409);
   assert.equal((await request('/report')).status, 200);
+});
+
+test('changing the password needs the current one, ends other sessions, and survives a restart', async t => {
+  const password = 'fixture-old-password';
+  const replacement = 'fixture-new-password';
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'wa-password-'));
+  const json = { 'content-type': 'application/json' };
+  let request = await startServer(t, password, directory);
+  const login = value => request('/api/auth/session', { method: 'POST', headers: json, body: JSON.stringify({ password: value }) });
+  const cookie = async value => ({ ...json, cookie: (await login(value)).headers.get('set-cookie').split(';')[0] });
+  const mine = await cookie(password);
+  const other = await cookie(password);
+  const change = (headers, body) => request('/api/auth/password', { method: 'POST', headers, body: JSON.stringify(body) });
+  const valid = { currentPassword: password, newPassword: replacement };
+  assert.equal((await change(json, valid)).status, 401);
+  assert.equal((await change({ ...mine, origin: 'https://other.invalid' }, valid)).status, 403);
+  assert.equal((await change(mine, { currentPassword: 'wrong', newPassword: replacement })).status, 400);
+  assert.equal((await change(mine, { currentPassword: password, newPassword: 'short' })).status, 400);
+  assert.equal((await change(mine, valid)).status, 200);
+  assert.equal((await request('/api/conversations', { headers: mine })).status, 200);
+  assert.equal((await request('/api/conversations', { headers: other })).status, 401);
+  assert.equal((await login(password)).status, 401);
+  assert.equal((await login(replacement)).status, 200);
+  const stored = await readFile(path.join(directory, 'data', 'dashboard-password.json'), 'utf8');
+  assert.equal(stored.includes(replacement), false);
+  request = await startServer(t, password, directory);
+  assert.equal((await login(password)).status, 401);
+  assert.equal((await login(replacement)).status, 200);
+  await writeFile(path.join(directory, 'data', 'dashboard-password.json'), 'rusak');
+  request = await startServer(t, password, directory);
+  assert.equal((await login(password)).status, 503);
+  // Hook didaftarkan terakhir agar berjalan setelah semua server uji dihentikan.
+  t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 3 }));
 });
 
 test('missing password configuration fails closed without disabling the webhook', async t => {
