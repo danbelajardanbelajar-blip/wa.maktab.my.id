@@ -620,3 +620,12 @@ Audit: [2026-12-06-00-43-56-f3be1f.json](docs/change-audit/2026-12-06-00-43-56-f
 | 2026-12-06 00:42:35 +07:00 | `test/dashboard.test.js` | 10–11 | 10–11 | pengujian ganti password | modified |
 | 2026-12-06 00:42:35 +07:00 | `test/dashboard.test.js` | 28–28 | 28–28 | pengujian ganti password | modified |
 | 2026-12-06 00:42:35 +07:00 | `test/dashboard.test.js` | — | 91–123 | pengujian ganti password | modified |
+
+## [2026-12-06 00:46:22 +07:00] — Pasang halaman ganti password di server
+
+Perubahan operasional atas persetujuan pengguna.
+
+- Server: wa.maktab `84d3144` (sebelumnya `301fd9e`); `wa-maktab` di-restart; tidak ada perubahan `.env`.
+- Verifikasi: 17 pengujian notifier dan dashboard lulus di server; layanan aktif; `/password` HTTP 200; ganti password tanpa sesi 401.
+- Password belum diganti; `APP_PASSWORD` di `.env` masih berlaku.
+- Mengembalikan: hapus `data/dashboard-password.json` bila ada, `git revert 84d3144`, push, pull di server, lalu restart `wa-maktab`.
