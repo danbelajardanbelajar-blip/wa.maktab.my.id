@@ -1,5 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Kirim } from '@kirimdev/sdk';
@@ -13,6 +15,7 @@ import {
   deleteSchedule,
   getDueSchedules,
   getLastInboundTimestamp,
+  getMessageById,
   getMessages,
   getSearchSession,
   importContacts,
@@ -23,6 +26,7 @@ import {
   listConversations,
   listSchedules,
   markAsRead,
+  markInboundReadAndGetLatestWamid,
   markScheduleFailed,
   markScheduleSent,
   recordAutoReplyHit,
@@ -55,6 +59,8 @@ const isKirimConfigured =
   Boolean(KIRIM_PHONE_NUMBER_ID);
 
 const kirim = isKirimConfigured ? new Kirim({ apiKey: KIRIM_API_KEY }) : null;
+const uploadsDir = path.resolve(process.cwd(), 'data', 'uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
 
 // --- SSE clients for real-time UI updates ---
 const sseClients = new Set();
@@ -203,6 +209,9 @@ app.post(
           const body = extractMessageBody(msg);
           const name = contactsMap.get(msg.from) || contactsMap.get(waId) || '';
 
+          const mediaMime = msg.image?.mime_type || msg.document?.mime_type || msg.video?.mime_type || msg.audio?.mime_type || null;
+          const mediaFilename = msg.document?.filename || null;
+
           const inserted = insertMessage({
             waMessageId: msg.id,
             waId,
@@ -212,6 +221,8 @@ app.post(
             status: 'received',
             timestamp,
             rawJson: msg,
+            mediaMime,
+            mediaFilename,
           });
 
           if (inserted) {
@@ -233,6 +244,8 @@ app.post(
               body,
               status: 'received',
               timestamp,
+              media_mime: mediaMime,
+              media_filename: mediaFilename,
             });
 
             // Jalankan auto-reply secara asinkron agar webhook tetap cepat merespons 200 OK
@@ -246,9 +259,10 @@ app.post(
             const updated = updateMessageStatus(st.id, st.status);
             if (updated) {
               broadcast('message:status', {
-                wa_message_id: st.id,
-                wa_id: normalizePhone(st.recipient_id),
-                status: st.status,
+                wa_message_id: updated.wa_message_id,
+                kirim_message_id: updated.kirim_message_id,
+                wa_id: normalizePhone(st.recipient_id) || updated.wa_id,
+                status: updated.status,
               });
             }
           }
@@ -261,8 +275,21 @@ app.post(
 );
 
 // --- Standard JSON parser & static frontend ---
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// --- Public outbound media endpoint (for WhatsApp Cloud API to fetch uploaded media) ---
+app.get('/media/outbound/:filename', (req, res) => {
+  const filename = path.basename(String(req.params.filename || ''));
+  if (!filename || !/^[a-zA-Z0-9._-]+$/.test(filename)) {
+    return res.sendStatus(400);
+  }
+  const filePath = path.join(uploadsDir, filename);
+  if (!fs.existsSync(filePath)) {
+    return res.sendStatus(404);
+  }
+  return res.sendFile(filePath);
+});
 
 app.post('/api/auth/session', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -444,7 +471,48 @@ app.post('/api/messages/:waId/read', requireAuth, (req, res) => {
   const throughId = req.body?.throughId;
   if (!waId || !Number.isSafeInteger(throughId) || throughId < 1) return res.status(400).json({ error: 'Batas pesan tidak valid.' });
   markAsRead(waId, throughId);
+  const latestWamid = markInboundReadAndGetLatestWamid(waId, throughId);
+  if (kirim && latestWamid && !latestWamid.startsWith('local_')) {
+    const phone = kirim.phoneNumbers(KIRIM_PHONE_NUMBER_ID);
+    void phone.messages.markAsRead(latestWamid).catch((err) => {
+      console.error('[Read Receipt] Error:', err?.message || err);
+    });
+  }
   return res.sendStatus(204);
+});
+
+app.get('/api/messages/:id/media', requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'ID pesan tidak valid.' });
+  }
+  const msg = getMessageById(id);
+  if (!msg) {
+    return res.status(404).json({ error: 'Pesan tidak ditemukan.' });
+  }
+  if (msg.media_url) {
+    if (msg.media_url.startsWith('/media/outbound/')) {
+      const filename = path.basename(msg.media_url);
+      const filePath = path.join(uploadsDir, filename);
+      if (fs.existsSync(filePath)) return res.sendFile(filePath);
+    }
+    if (/^https?:\/\//i.test(msg.media_url)) {
+      return res.redirect(msg.media_url);
+    }
+  }
+  const remoteId = msg.kirim_message_id || msg.wa_message_id;
+  if (!kirim || !remoteId || remoteId.startsWith('local_')) {
+    return res.status(404).json({ error: 'Media tidak tersedia.' });
+  }
+  try {
+    const phone = kirim.phoneNumbers(KIRIM_PHONE_NUMBER_ID);
+    const media = await phone.messages.media(remoteId);
+    if (!media?.url) return res.status(404).json({ error: 'URL media tidak ditemukan.' });
+    return res.redirect(media.url);
+  } catch (err) {
+    console.error('[Media Proxy] Error:', err?.message || err);
+    return res.status(502).json({ error: 'Gagal mengambil media.' });
+  }
 });
 
 async function sendWhatsAppText(to, text) {
@@ -459,16 +527,19 @@ async function sendWhatsAppText(to, text) {
     text: { body: text },
   });
 
-  const waMessageId = result?.id || `local_${Date.now()}`;
+  const kirimMessageId = result?.id || null;
+  const waMessageId = result?.message_id || kirimMessageId || `local_${Date.now()}`;
+  const status = result?.status || 'sent';
   const timestamp = Math.floor(Date.now() / 1000);
 
   const id = insertMessage({
     waMessageId,
+    kirimMessageId,
     waId: to,
     direction: 'out',
     type: 'text',
     body: text,
-    status: 'sent',
+    status,
     timestamp,
     rawJson: result,
   });
@@ -484,15 +555,209 @@ async function sendWhatsAppText(to, text) {
     id,
     wa_id: to,
     wa_message_id: waMessageId,
+    kirim_message_id: kirimMessageId,
     direction: 'out',
     type: 'text',
     body: text,
-    status: 'sent',
+    status,
     timestamp,
   };
   broadcast('message:new', payload);
   return payload;
 }
+
+const IMAGE_MIME_EXT = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
+const BLOCKED_DOC_EXT = new Set([
+  '.html', '.htm', '.js', '.mjs', '.cjs', '.svg', '.exe', '.bat', '.cmd', '.sh', '.php', '.ps1', '.vbs',
+]);
+
+function sanitizeFilename(name, fallback = 'file') {
+  const base = path.basename(String(name || '')).replace(/[^\w.\- ]+/g, '_').trim();
+  return base || fallback;
+}
+
+function getPublicBaseUrl(req) {
+  const configured = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+async function sendWhatsAppMedia({ to, type, link, caption = '', filename = '', mimeType = null, localMediaUrl = null }) {
+  if (!kirim) {
+    throw new Error('KIRIM_API_KEY atau KIRIM_PHONE_NUMBER_ID belum dikonfigurasi di .env');
+  }
+  const phone = kirim.phoneNumbers(KIRIM_PHONE_NUMBER_ID);
+  const cleanCaption = String(caption || '').trim();
+  const cleanFilename = sanitizeFilename(filename, type === 'image' ? 'image.jpg' : 'document');
+
+  const sendPayload = type === 'image'
+    ? {
+        messaging_product: 'whatsapp',
+        to: `+${to}`,
+        type: 'image',
+        image: {
+          link,
+          ...(cleanCaption ? { caption: cleanCaption } : {}),
+        },
+      }
+    : {
+        messaging_product: 'whatsapp',
+        to: `+${to}`,
+        type: 'document',
+        document: {
+          link,
+          filename: cleanFilename,
+          ...(cleanCaption ? { caption: cleanCaption } : {}),
+        },
+      };
+
+  const result = await phone.messages.send(sendPayload);
+  const kirimMessageId = result?.id || null;
+  const waMessageId = result?.message_id || kirimMessageId || `local_${Date.now()}`;
+  const status = result?.status || 'sent';
+  const timestamp = Math.floor(Date.now() / 1000);
+
+  const body = type === 'image'
+    ? (cleanCaption ? `[Gambar] ${cleanCaption}` : '[Gambar]')
+    : (cleanCaption ? `[Dokumen] ${cleanFilename} - ${cleanCaption}` : `[Dokumen] ${cleanFilename}`);
+
+  const storedMediaUrl = localMediaUrl || link;
+  const id = insertMessage({
+    waMessageId,
+    kirimMessageId,
+    waId: to,
+    direction: 'out',
+    type,
+    body,
+    status,
+    timestamp,
+    rawJson: result,
+    mediaUrl: storedMediaUrl,
+    mediaMime: mimeType,
+    mediaFilename: cleanFilename,
+  });
+
+  upsertContact({
+    waId: to,
+    lastMessage: body,
+    timestamp,
+    incrementUnread: false,
+  });
+
+  const payload = {
+    id,
+    wa_id: to,
+    wa_message_id: waMessageId,
+    kirim_message_id: kirimMessageId,
+    direction: 'out',
+    type,
+    body,
+    status,
+    timestamp,
+    media_url: storedMediaUrl,
+    media_mime: mimeType,
+    media_filename: cleanFilename,
+  };
+  broadcast('message:new', payload);
+  return payload;
+}
+
+app.post('/api/messages/send-media', requireAuth, async (req, res) => {
+  const to = normalizePhone(req.body?.to);
+  const type = req.body?.type;
+  const caption = String(req.body?.caption || '').trim().slice(0, 1024);
+  const rawUrl = String(req.body?.url || '').trim();
+  const dataBase64 = String(req.body?.dataBase64 || '').trim();
+  const mimeType = String(req.body?.mimeType || '').toLowerCase().split(';')[0].trim();
+  const rawFilename = String(req.body?.filename || '').trim();
+
+  if (!to) {
+    return res.status(400).json({ error: 'Nomor tujuan wajib diisi.' });
+  }
+  if (type !== 'image' && type !== 'document') {
+    return res.status(400).json({ error: 'Tipe media harus image atau document.' });
+  }
+  if (!kirim) {
+    return res.status(503).json({
+      error: 'KIRIM_API_KEY atau KIRIM_PHONE_NUMBER_ID belum dikonfigurasi di .env',
+    });
+  }
+
+  let link = '';
+  let localMediaUrl = null;
+  let finalFilename = sanitizeFilename(rawFilename, type === 'image' ? 'image.jpg' : 'document');
+
+  if (dataBase64) {
+    const cleanedB64 = dataBase64.replace(/^data:[^;]+;base64,/, '');
+    const buffer = Buffer.from(cleanedB64, 'base64');
+    if (!buffer.length) {
+      return res.status(400).json({ error: 'File kosong atau tidak valid.' });
+    }
+    const maxBytes = type === 'image' ? 5 * 1024 * 1024 : 16 * 1024 * 1024;
+    if (buffer.length > maxBytes) {
+      return res.status(400).json({
+        error: type === 'image' ? 'Ukuran foto maksimal 5 MB.' : 'Ukuran dokumen maksimal 16 MB.',
+      });
+    }
+
+    let ext = path.extname(finalFilename).toLowerCase();
+    if (type === 'image') {
+      const mimeExt = IMAGE_MIME_EXT[mimeType];
+      if (!mimeExt && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+        return res.status(400).json({ error: 'Format foto harus JPG, PNG, atau WEBP.' });
+      }
+      ext = mimeExt || ext;
+      if (!path.extname(finalFilename)) finalFilename += ext;
+    } else {
+      if (BLOCKED_DOC_EXT.has(ext)) {
+        return res.status(400).json({ error: 'Jenis file dokumen ini tidak diizinkan.' });
+      }
+      if (!ext) ext = '.bin';
+    }
+
+    const storedName = `${crypto.randomUUID()}${ext}`;
+    fs.writeFileSync(path.join(uploadsDir, storedName), buffer);
+    localMediaUrl = `/media/outbound/${storedName}`;
+    link = `${getPublicBaseUrl(req)}${localMediaUrl}`;
+  } else if (rawUrl) {
+    let parsed;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      return res.status(400).json({ error: 'URL media tidak valid.' });
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return res.status(400).json({ error: 'URL media harus menggunakan http atau https.' });
+    }
+    link = parsed.toString();
+  } else {
+    return res.status(400).json({ error: 'Pilih file atau masukkan URL media terlebih dahulu.' });
+  }
+
+  try {
+    const payload = await sendWhatsAppMedia({
+      to,
+      type,
+      link,
+      caption,
+      filename: finalFilename,
+      mimeType: mimeType || null,
+      localMediaUrl,
+    });
+    return res.json({ ok: true, message: payload });
+  } catch (err) {
+    console.error('[Send Media] Error:', err);
+    return res.status(500).json({
+      error: err?.message || 'Gagal mengirim media via Kirimdev',
+    });
+  }
+});
 
 app.post('/api/messages/send', requireAuth, async (req, res) => {
   const to = normalizePhone(req.body?.to);

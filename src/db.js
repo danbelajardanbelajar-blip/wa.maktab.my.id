@@ -77,6 +77,21 @@ db.exec(`
   );
 `);
 
+const msgCols = db.prepare('PRAGMA table_info(messages)').all();
+if (!msgCols.some((c) => c.name === 'kirim_message_id')) {
+  db.exec(`ALTER TABLE messages ADD COLUMN kirim_message_id TEXT`);
+}
+if (!msgCols.some((c) => c.name === 'media_url')) {
+  db.exec(`ALTER TABLE messages ADD COLUMN media_url TEXT`);
+}
+if (!msgCols.some((c) => c.name === 'media_mime')) {
+  db.exec(`ALTER TABLE messages ADD COLUMN media_mime TEXT`);
+}
+if (!msgCols.some((c) => c.name === 'media_filename')) {
+  db.exec(`ALTER TABLE messages ADD COLUMN media_filename TEXT`);
+}
+db.exec(`CREATE INDEX IF NOT EXISTS idx_messages_kirim_id ON messages (kirim_message_id)`);
+
 const schedCols = db.prepare('PRAGMA table_info(scheduled_messages)').all();
 if (!schedCols.some((c) => c.name === 'repeat_type')) {
   db.exec(`ALTER TABLE scheduled_messages ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'none'`);
@@ -101,13 +116,20 @@ const stmtUpsertContact = db.prepare(`
 `);
 
 const stmtInsertMessage = db.prepare(`
-  INSERT INTO messages (wa_message_id, wa_id, direction, type, body, status, timestamp, raw_json)
-  VALUES (@waMessageId, @waId, @direction, @type, @body, @status, @timestamp, @rawJson)
+  INSERT INTO messages (wa_message_id, kirim_message_id, wa_id, direction, type, body, status, timestamp, raw_json, media_url, media_mime, media_filename)
+  VALUES (@waMessageId, @kirimMessageId, @waId, @direction, @type, @body, @status, @timestamp, @rawJson, @mediaUrl, @mediaMime, @mediaFilename)
   ON CONFLICT(wa_message_id) DO NOTHING
 `);
 
-const stmtUpdateStatus = db.prepare(`
-  UPDATE messages SET status = @status WHERE wa_message_id = @waMessageId
+const stmtFindMessageByAnyId = db.prepare(`
+  SELECT id, wa_message_id, kirim_message_id, wa_id, status
+  FROM messages
+  WHERE wa_message_id = @id OR kirim_message_id = @id
+  LIMIT 1
+`);
+
+const stmtUpdateStatusById = db.prepare(`
+  UPDATE messages SET status = @status WHERE id = @id
 `);
 
 const stmtListContacts = db.prepare(`
@@ -136,11 +158,31 @@ const stmtSearchContacts = db.prepare(`
 `);
 
 const stmtGetMessages = db.prepare(`
-  SELECT id, wa_message_id, wa_id, direction, type, body, status, timestamp
+  SELECT id, wa_message_id, kirim_message_id, wa_id, direction, type, body, status, timestamp, media_url, media_mime, media_filename
   FROM messages
   WHERE wa_id = @waId AND (@beforeId IS NULL OR (timestamp, id) < (@beforeTimestamp, @beforeId))
   ORDER BY timestamp DESC, id DESC
   LIMIT @limit
+`);
+
+const stmtGetMessageById = db.prepare(`
+  SELECT id, wa_message_id, kirim_message_id, wa_id, direction, type, body, status, timestamp, media_url, media_mime, media_filename
+  FROM messages
+  WHERE id = ?
+`);
+
+const stmtGetLatestUnreadInbound = db.prepare(`
+  SELECT wa_message_id
+  FROM messages
+  WHERE wa_id = @waId AND direction = 'in' AND id <= @throughId AND status != 'read' AND wa_message_id IS NOT NULL
+  ORDER BY timestamp DESC, id DESC
+  LIMIT 1
+`);
+
+const stmtMarkInboundMessagesRead = db.prepare(`
+  UPDATE messages
+  SET status = 'read'
+  WHERE wa_id = @waId AND direction = 'in' AND id <= @throughId AND status != 'read'
 `);
 
 const stmtMarkRead = db.prepare(`
@@ -277,6 +319,7 @@ export function upsertContact({ waId, name = '', lastMessage = '', timestamp, in
 
 export function insertMessage({
   waMessageId,
+  kirimMessageId = null,
   waId,
   direction,
   type = 'text',
@@ -284,9 +327,13 @@ export function insertMessage({
   status = 'sent',
   timestamp,
   rawJson = null,
+  mediaUrl = null,
+  mediaMime = null,
+  mediaFilename = null,
 }) {
   const result = stmtInsertMessage.run({
     waMessageId: waMessageId || null,
+    kirimMessageId: kirimMessageId || null,
     waId,
     direction,
     type,
@@ -294,14 +341,40 @@ export function insertMessage({
     status,
     timestamp,
     rawJson: rawJson ? JSON.stringify(rawJson) : null,
+    mediaUrl: mediaUrl || null,
+    mediaMime: mediaMime || null,
+    mediaFilename: mediaFilename || null,
   });
   return result.changes > 0 ? Number(result.lastInsertRowid) : null;
 }
 
+const STATUS_RANK = {
+  queued: 1,
+  pending: 1,
+  sent: 2,
+  delivered: 3,
+  read: 4,
+};
+
 export function updateMessageStatus(waMessageId, status) {
-  if (!waMessageId || !status) return false;
-  const result = stmtUpdateStatus.run({ waMessageId, status });
-  return result.changes > 0;
+  if (!waMessageId || !status) return null;
+  const row = stmtFindMessageByAnyId.get({ id: waMessageId });
+  if (!row) return null;
+  const currentRank = STATUS_RANK[row.status] || 0;
+  const nextRank = STATUS_RANK[status] || 0;
+  if (status === 'failed') {
+    if (currentRank >= STATUS_RANK.delivered) return null;
+  } else if (nextRank > 0 && currentRank > nextRank) {
+    return null;
+  }
+  if (row.status === status) return null;
+  stmtUpdateStatusById.run({ id: row.id, status });
+  return {
+    wa_message_id: row.wa_message_id,
+    kirim_message_id: row.kirim_message_id,
+    wa_id: row.wa_id,
+    status,
+  };
 }
 
 export function getLastInboundTimestamp(waId) {
@@ -330,8 +403,18 @@ export function getMessages(waId, before) {
   };
 }
 
+export function getMessageById(id) {
+  return stmtGetMessageById.get(id) || null;
+}
+
 export function markAsRead(waId, throughId) {
   stmtMarkRead.run({ waId, throughId });
+}
+
+export function markInboundReadAndGetLatestWamid(waId, throughId) {
+  const latest = stmtGetLatestUnreadInbound.get({ waId, throughId });
+  stmtMarkInboundMessagesRead.run({ waId, throughId });
+  return latest?.wa_message_id || null;
 }
 
 export function createSchedule({ waId, body, scheduledAt, repeatType = 'none' }) {

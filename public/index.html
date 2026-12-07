@@ -193,8 +193,25 @@
           <button id="dismissSendErrorBtn" hidden class="px-2 py-1 underline">Abaikan</button>
         </div>
 
+        <!-- Attachment Preview Bar -->
+        <div id="mediaPreviewBar" class="hidden px-3 py-2 bg-[#e9edef] border-t border-gray-200 flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <img id="mediaPreviewThumb" alt="Pratinjau foto" class="hidden w-10 h-10 rounded object-cover border border-gray-300 shrink-0" />
+            <span id="mediaPreviewBadge" class="px-1.5 py-0.5 rounded bg-emerald-700 text-white font-semibold shrink-0"></span>
+            <span id="mediaPreviewName" class="truncate text-gray-800 font-medium"></span>
+          </div>
+          <button type="button" id="clearMediaBtn" aria-label="Hapus lampiran"
+            class="w-7 h-7 rounded-full hover:bg-gray-300 text-gray-700 font-bold flex items-center justify-center shrink-0">×</button>
+        </div>
+
         <!-- Composer -->
         <form id="sendForm" class="p-2.5 md:p-3 bg-[#f0f2f5] border-t border-gray-200 flex items-end gap-2 shrink-0">
+          <input id="mediaFileInput" type="file" class="hidden"
+            accept="image/jpeg,image/png,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" />
+          <button type="button" id="attachBtn" aria-label="Lampirkan foto atau dokumen" title="Kirim foto atau dokumen"
+            class="w-10 h-10 rounded-xl bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 flex items-center justify-center shrink-0 transition">
+            📎
+          </button>
           <label for="messageInput" class="sr-only">Pesan WhatsApp</label>
           <textarea id="messageInput" rows="1" placeholder="Ketik pesan..."
             class="flex-1 bg-white rounded-xl px-3.5 py-2.5 text-base md:text-sm resize-none max-h-32 focus:outline-none focus:ring-1 focus:ring-emerald-500"></textarea>
@@ -274,6 +291,13 @@
       chatPhone: document.getElementById('chatPhone'),
       messagesContainer: document.getElementById('messagesContainer'),
       sendForm: document.getElementById('sendForm'),
+      attachBtn: document.getElementById('attachBtn'),
+      mediaFileInput: document.getElementById('mediaFileInput'),
+      mediaPreviewBar: document.getElementById('mediaPreviewBar'),
+      mediaPreviewThumb: document.getElementById('mediaPreviewThumb'),
+      mediaPreviewBadge: document.getElementById('mediaPreviewBadge'),
+      mediaPreviewName: document.getElementById('mediaPreviewName'),
+      clearMediaBtn: document.getElementById('clearMediaBtn'),
       messageInput: document.getElementById('messageInput'),
       sendBtn: document.getElementById('sendBtn'),
     };
@@ -311,6 +335,8 @@
 
     function statusTick(status) {
       const [symbol, label, color] = {
+        queued: ['⏳', 'Dalam antrean', 'text-gray-500'],
+        pending: ['⏳', 'Mengirim', 'text-gray-500'],
         read: ['✓✓', 'Dibaca', 'text-sky-700'],
         delivered: ['✓✓', 'Diterima', 'text-gray-600'],
         failed: ['!', 'Pengiriman gagal', 'text-red-700'],
@@ -363,6 +389,35 @@
       });
     }
 
+    function renderMessageContent(m) {
+      const mediaEndpoint = m.id ? `/api/messages/${encodeURIComponent(m.id)}/media` : '';
+      if (m.type === 'image' && mediaEndpoint) {
+        const caption = m.body === '[Gambar]' ? '' : String(m.body || '').replace(/^\[Gambar\]\s*/, '');
+        return `
+          <a href="${mediaEndpoint}" target="_blank" rel="noopener" class="block mb-1">
+            <img src="${mediaEndpoint}" alt="${escapeHtml(m.media_filename || 'Foto')}" loading="lazy"
+              class="max-h-60 rounded-md object-cover border border-black/10" />
+          </a>
+          ${caption ? `<div class="whitespace-pre-wrap break-words">${escapeHtml(caption)}</div>` : ''}
+        `;
+      }
+      if (m.type === 'document' && mediaEndpoint) {
+        const docName = m.media_filename || String(m.body || '').replace(/^\[Dokumen\]\s*/, '') || 'Dokumen';
+        const caption = m.body && m.media_filename && m.body.startsWith(`[Dokumen] ${m.media_filename} - `)
+          ? m.body.slice(`[Dokumen] ${m.media_filename} - `.length)
+          : '';
+        return `
+          <a href="${mediaEndpoint}" target="_blank" rel="noopener"
+            class="flex items-center gap-2 rounded-md bg-black/5 px-2.5 py-2 mb-1 hover:bg-black/10 transition">
+            <span aria-hidden="true" class="text-base shrink-0">📄</span>
+            <span class="truncate font-medium underline">${escapeHtml(docName)}</span>
+          </a>
+          ${caption ? `<div class="whitespace-pre-wrap break-words">${escapeHtml(caption)}</div>` : ''}
+        `;
+      }
+      return `<div class="whitespace-pre-wrap break-words">${escapeHtml(m.body)}</div>`;
+    }
+
     function renderMessages({ latest = false, preserve = false } = {}) {
       const { scrollTop, scrollHeight } = el.messagesContainer;
       el.messagesContainer.innerHTML = state.messages
@@ -373,7 +428,7 @@
               <div class="max-w-[78%] sm:max-w-[65%] rounded-lg px-3 py-2 shadow-sm text-sm ${
                 isOut ? 'bg-[#d9fdd3] rounded-tr-none' : 'bg-white rounded-tl-none'
               }">
-                <div class="whitespace-pre-wrap break-words">${escapeHtml(m.body)}</div>
+                ${renderMessageContent(m)}
                 <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-gray-500">
                   <span>${formatTime(m.timestamp)}</span>
                   ${isOut ? statusTick(m.status) : ''}
@@ -508,11 +563,26 @@
       document.getElementById('mobileBottomNav').classList.toggle('hidden', mobile && chatVisible);
     }
 
+    let pendingAttachment = null;
+
+    function clearAttachment() {
+      if (pendingAttachment?.previewUrl) URL.revokeObjectURL(pendingAttachment.previewUrl);
+      pendingAttachment = null;
+      el.mediaFileInput.value = '';
+      el.mediaPreviewBar.classList.add('hidden');
+      el.mediaPreviewThumb.classList.add('hidden');
+      el.mediaPreviewThumb.src = '';
+      el.messageInput.placeholder = 'Ketik pesan...';
+      updateComposer();
+    }
+
     function updateComposer() {
       const waId = state.selectedWaId;
       const pending = state.pendingSends.has(waId);
       const failed = state.failedSends.get(waId);
-      el.sendBtn.disabled = !waId || pending || Boolean(failed) || !el.messageInput.value.trim();
+      const hasInput = Boolean(el.messageInput.value.trim()) || Boolean(pendingAttachment);
+      el.sendBtn.disabled = !waId || pending || Boolean(failed) || !hasInput;
+      el.attachBtn.disabled = !waId || pending;
       el.sendBtn.textContent = pending ? 'Mengirim…' : 'Kirim';
       el.sendStatus.textContent = pending ? 'Mengirim pesan…' : (failed?.error || '');
       el.retrySendBtn.hidden = !failed || pending;
@@ -520,6 +590,7 @@
     }
 
     async function selectContact(waId, name = '') {
+      clearAttachment();
       state.selectionRequest++;
       state.selectedWaId = waId;
       state.messages = [];
@@ -578,7 +649,10 @@
       });
       source.addEventListener('message:status', (event) => {
         const changed = JSON.parse(event.data);
-        const target = state.messages.find(message => message.wa_message_id === changed.wa_message_id);
+        const target = state.messages.find(message =>
+          (changed.wa_message_id && message.wa_message_id === changed.wa_message_id) ||
+          (changed.kirim_message_id && message.kirim_message_id === changed.kirim_message_id)
+        );
         if (target) { target.status = changed.status; renderMessages(); }
       });
     }
@@ -716,6 +790,93 @@
       }
     }
 
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Gagal membaca file.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function sendMediaMessage(waId, attachment, caption) {
+      if (!waId || !attachment || state.pendingSends.has(waId)) return;
+      state.pendingSends.add(waId);
+      state.failedSends.delete(waId);
+      state.drafts.delete(waId);
+      el.messageInput.value = '';
+      updateComposer();
+      try {
+        const res = await apiFetch('/api/messages/send-media', {
+          method: 'POST',
+          body: JSON.stringify({
+            to: waId,
+            type: attachment.type,
+            filename: attachment.filename,
+            mimeType: attachment.mimeType,
+            dataBase64: attachment.dataBase64,
+            caption,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Pengiriman media gagal.');
+        clearAttachment();
+        if (data.message) showNewMessage(data.message);
+        refreshConversations();
+      } catch (error) {
+        state.failedSends.set(waId, {
+          attachment,
+          text: caption,
+          error: error.message === 'Unauthorized' ? 'Sesi berakhir. Masuk kembali untuk melanjutkan.' : (error.message || 'Gagal mengirim media.'),
+        });
+      } finally {
+        state.pendingSends.delete(waId);
+        if (state.selectedWaId === waId) updateComposer();
+      }
+    }
+
+    el.attachBtn.addEventListener('click', () => {
+      if (state.selectedWaId) el.mediaFileInput.click();
+    });
+    el.clearMediaBtn.addEventListener('click', clearAttachment);
+    el.mediaFileInput.addEventListener('change', async () => {
+      const file = el.mediaFileInput.files?.[0];
+      if (!file) return;
+      const isImage = /^image\/(jpeg|jpg|png|webp)$/i.test(file.type);
+      const maxBytes = isImage ? 5 * 1024 * 1024 : 16 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        alert(isImage ? 'Ukuran foto maksimal 5 MB.' : 'Ukuran dokumen maksimal 16 MB.');
+        el.mediaFileInput.value = '';
+        return;
+      }
+      try {
+        const dataBase64 = await readFileAsBase64(file);
+        if (pendingAttachment?.previewUrl) URL.revokeObjectURL(pendingAttachment.previewUrl);
+        const previewUrl = isImage ? URL.createObjectURL(file) : null;
+        pendingAttachment = {
+          type: isImage ? 'image' : 'document',
+          filename: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          dataBase64,
+          previewUrl,
+        };
+        el.mediaPreviewBadge.textContent = isImage ? 'Foto' : 'Dokumen';
+        el.mediaPreviewName.textContent = file.name;
+        if (previewUrl) {
+          el.mediaPreviewThumb.src = previewUrl;
+          el.mediaPreviewThumb.classList.remove('hidden');
+        } else {
+          el.mediaPreviewThumb.classList.add('hidden');
+        }
+        el.mediaPreviewBar.classList.remove('hidden');
+        el.messageInput.placeholder = 'Tambah keterangan (opsional)...';
+        updateComposer();
+      } catch (err) {
+        alert(err.message || 'Gagal memproses file.');
+        clearAttachment();
+      }
+    });
+
     el.messageInput.addEventListener('input', () => {
       if (state.selectedWaId) state.drafts.set(state.selectedWaId, el.messageInput.value);
       updateComposer();
@@ -727,12 +888,18 @@
     });
     el.sendForm.addEventListener('submit', event => {
       event.preventDefault();
-      void sendMessage(state.selectedWaId, el.messageInput.value.trim(), true);
+      if (pendingAttachment) {
+        void sendMediaMessage(state.selectedWaId, pendingAttachment, el.messageInput.value.trim());
+      } else {
+        void sendMessage(state.selectedWaId, el.messageInput.value.trim(), true);
+      }
     });
     el.retrySendBtn.addEventListener('click', () => {
       const waId = state.selectedWaId;
       const failed = state.failedSends.get(waId);
-      if (failed) void sendMessage(waId, failed.text, false);
+      if (!failed) return;
+      if (failed.attachment) void sendMediaMessage(waId, failed.attachment, failed.text || '');
+      else void sendMessage(waId, failed.text, false);
     });
     el.dismissSendErrorBtn.addEventListener('click', () => {
       state.failedSends.delete(state.selectedWaId);
