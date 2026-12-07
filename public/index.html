@@ -651,9 +651,14 @@
         const changed = JSON.parse(event.data);
         const target = state.messages.find(message =>
           (changed.wa_message_id && message.wa_message_id === changed.wa_message_id) ||
-          (changed.kirim_message_id && message.kirim_message_id === changed.kirim_message_id)
+          (changed.kirim_message_id && (message.kirim_message_id === changed.kirim_message_id || message.wa_message_id === changed.kirim_message_id))
         );
-        if (target) { target.status = changed.status; renderMessages(); }
+        if (target) {
+          if (changed.wa_message_id) target.wa_message_id = changed.wa_message_id;
+          if (changed.kirim_message_id) target.kirim_message_id = changed.kirim_message_id;
+          target.status = changed.status;
+          renderMessages();
+        }
       });
     }
 

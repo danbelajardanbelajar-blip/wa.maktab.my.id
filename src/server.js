@@ -20,6 +20,7 @@ import {
   getSearchSession,
   importContacts,
   insertMessage,
+  linkProviderMessageId,
   listActiveAutoReplies,
   listAutoReplies,
   listContacts,
@@ -186,6 +187,20 @@ app.post(
       payload = JSON.parse(rawBody || '{}');
     } catch {
       return res.status(400).json({ error: 'Invalid JSON' });
+    }
+
+    // Handle Kirimdev native event envelope (e.g. message.sent)
+    if (payload?.type === 'message.sent' && payload?.data?.message?.id) {
+      const m = payload.data.message;
+      const updated = linkProviderMessageId(m.id, m.provider_id || null, m.status || 'sent');
+      if (updated) {
+        broadcast('message:status', {
+          wa_message_id: updated.wa_message_id,
+          kirim_message_id: updated.kirim_message_id,
+          wa_id: updated.wa_id,
+          status: updated.status,
+        });
+      }
     }
 
     // Handle Meta Cloud API envelope (X-Kirim-Source: meta)

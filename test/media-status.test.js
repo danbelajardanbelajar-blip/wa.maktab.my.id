@@ -37,6 +37,29 @@ test('status tracking matches wa_message_id and kirim_message_id without downgra
   assert.equal(db.getMessageById(id1)?.status, 'read');
 });
 
+test('linkProviderMessageId links wamid from message.sent so Meta status updates match', () => {
+  const ts = Math.floor(Date.now() / 1000);
+  const id = db.insertMessage({
+    waMessageId: 'msg_pending_1',
+    kirimMessageId: 'msg_pending_1',
+    waId: '628333333333',
+    direction: 'out',
+    type: 'text',
+    body: 'cek',
+    status: 'pending',
+    timestamp: ts,
+  });
+  const linked = db.linkProviderMessageId('msg_pending_1', 'wamid.linked_1', 'sent');
+  assert.equal(linked?.wa_message_id, 'wamid.linked_1');
+  assert.equal(linked?.status, 'sent');
+
+  const delivered = db.updateMessageStatus('wamid.linked_1', 'delivered');
+  assert.equal(delivered?.status, 'delivered');
+  const read = db.updateMessageStatus('wamid.linked_1', 'read');
+  assert.equal(read?.status, 'read');
+  assert.equal(db.getMessageById(id)?.wa_message_id, 'wamid.linked_1');
+});
+
 test('markInboundReadAndGetLatestWamid marks inbound messages read and returns latest wamid', () => {
   const ts = Math.floor(Date.now() / 1000);
   const waId = '628222222222';

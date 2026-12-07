@@ -132,6 +132,14 @@ const stmtUpdateStatusById = db.prepare(`
   UPDATE messages SET status = @status WHERE id = @id
 `);
 
+const stmtLinkProviderId = db.prepare(`
+  UPDATE messages
+  SET wa_message_id = COALESCE(NULLIF(@providerId, ''), wa_message_id),
+      kirim_message_id = @kirimId,
+      status = @status
+  WHERE id = @id
+`);
+
 const stmtListContacts = db.prepare(`
   SELECT wa_id, name, last_message, last_timestamp, unread_count
   FROM contacts
@@ -374,6 +382,28 @@ export function updateMessageStatus(waMessageId, status) {
     kirim_message_id: row.kirim_message_id,
     wa_id: row.wa_id,
     status,
+  };
+}
+
+export function linkProviderMessageId(kirimId, providerId, status = 'sent') {
+  if (!kirimId) return null;
+  const row = stmtFindMessageByAnyId.get({ id: kirimId });
+  if (!row) return null;
+  const currentRank = STATUS_RANK[row.status] || 0;
+  const nextRank = STATUS_RANK[status] || 0;
+  const finalStatus = (nextRank > 0 && currentRank > nextRank) ? row.status : (status || row.status);
+  const nextWaId = providerId || row.wa_message_id;
+  stmtLinkProviderId.run({
+    id: row.id,
+    providerId: providerId || null,
+    kirimId,
+    status: finalStatus,
+  });
+  return {
+    wa_message_id: nextWaId,
+    kirim_message_id: kirimId,
+    wa_id: row.wa_id,
+    status: finalStatus,
   };
 }
 
