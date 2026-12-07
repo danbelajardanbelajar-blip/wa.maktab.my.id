@@ -337,10 +337,10 @@
       const [symbol, label, color] = {
         queued: ['⏳', 'Dalam antrean', 'text-gray-500'],
         pending: ['⏳', 'Mengirim', 'text-gray-500'],
-        read: ['✓✓', 'Dibaca', 'text-sky-700'],
-        delivered: ['✓✓', 'Diterima', 'text-gray-600'],
-        failed: ['!', 'Pengiriman gagal', 'text-red-700'],
-      }[status] || ['✓', 'Terkirim', 'text-gray-600'];
+        read: ['✓✓', 'Dibaca', 'text-sky-500 font-bold'],
+        delivered: ['✓✓', 'Diterima', 'text-gray-500'],
+        failed: ['!', 'Pengiriman gagal', 'text-red-700 font-bold'],
+      }[status] || ['✓', 'Terkirim', 'text-gray-500'];
       return `<span class="${color}" title="${label}"><span aria-hidden="true">${symbol}</span><span class="sr-only">${label}</span></span>`;
     }
 
