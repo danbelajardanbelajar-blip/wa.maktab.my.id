@@ -204,3 +204,38 @@ test('history starts with the latest page and marking read keeps newer arrivals 
   assert.equal(marked.status, 204);
   assert.equal(await unread(), 1);
 });
+
+test('schedules can be toggled active and inactive without deletion', async t => {
+  const password = 'fixture-schedule-toggle';
+  const request = await startServer(t, password);
+  const json = { 'content-type': 'application/json' };
+  const login = await request('/api/auth/session', { method: 'POST', headers: json, body: JSON.stringify({ password }) });
+  const headers = { ...json, cookie: login.headers.get('set-cookie').split(';')[0] };
+
+  const created = await (await request('/api/schedules', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      to: '6281234567890',
+      text: 'Pesan terjadwal',
+      scheduledAt: Math.floor(Date.now() / 1000) + 3600,
+      repeatType: 'daily',
+    }),
+  })).json();
+  assert.equal(created.ok, true);
+  const id = created.schedule.id;
+  assert.equal(created.schedule.is_active, 1);
+
+  assert.equal((await request('/api/schedules/0/toggle', { method: 'PATCH', headers })).status, 400);
+  assert.equal((await request('/api/schedules/99999/toggle', { method: 'PATCH', headers })).status, 404);
+
+  const offRes = await request(`/api/schedules/${id}/toggle`, { method: 'PATCH', headers });
+  assert.equal(offRes.status, 200);
+  const listAfterOff = await (await request('/api/schedules', { headers })).json();
+  assert.equal(listAfterOff.schedules.find(s => s.id === id).is_active, 0);
+
+  const onRes = await request(`/api/schedules/${id}/toggle`, { method: 'PATCH', headers });
+  assert.equal(onRes.status, 200);
+  const listAfterOn = await (await request('/api/schedules', { headers })).json();
+  assert.equal(listAfterOn.schedules.find(s => s.id === id).is_active, 1);
+});

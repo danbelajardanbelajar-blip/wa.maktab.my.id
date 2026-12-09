@@ -40,6 +40,7 @@ db.exec(`
     body TEXT NOT NULL,
     scheduled_at INTEGER NOT NULL,
     repeat_type TEXT NOT NULL DEFAULT 'none',
+    is_active INTEGER NOT NULL DEFAULT 1,
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed', 'cancelled')),
     error TEXT,
     created_at INTEGER NOT NULL,
@@ -95,6 +96,9 @@ db.exec(`CREATE INDEX IF NOT EXISTS idx_messages_kirim_id ON messages (kirim_mes
 const schedCols = db.prepare('PRAGMA table_info(scheduled_messages)').all();
 if (!schedCols.some((c) => c.name === 'repeat_type')) {
   db.exec(`ALTER TABLE scheduled_messages ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'none'`);
+}
+if (!schedCols.some((c) => c.name === 'is_active')) {
+  db.exec(`ALTER TABLE scheduled_messages ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1`);
 }
 
 const arCols = db.prepare('PRAGMA table_info(auto_replies)').all();
@@ -205,7 +209,7 @@ const stmtCreateSchedule = db.prepare(`
 `);
 
 const stmtListSchedules = db.prepare(`
-  SELECT id, wa_id, body, scheduled_at, repeat_type, status, error, created_at, sent_at
+  SELECT id, wa_id, body, scheduled_at, repeat_type, is_active, status, error, created_at, sent_at
   FROM scheduled_messages
   ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, scheduled_at ASC, id DESC
   LIMIT @limit OFFSET @offset
@@ -218,7 +222,7 @@ const stmtCountSchedules = db.prepare(`
 const stmtGetDueSchedules = db.prepare(`
   SELECT id, wa_id, body, scheduled_at, repeat_type
   FROM scheduled_messages
-  WHERE status = 'pending' AND scheduled_at <= ?
+  WHERE status = 'pending' AND is_active = 1 AND scheduled_at <= ?
   ORDER BY scheduled_at ASC
 `);
 
@@ -246,6 +250,10 @@ const stmtUpdateSchedule = db.prepare(`
 
 const stmtDeleteSchedule = db.prepare(`
   DELETE FROM scheduled_messages WHERE id = ?
+`);
+
+const stmtToggleSchedule = db.prepare(`
+  UPDATE scheduled_messages SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?
 `);
 
 const stmtListAutoReplies = db.prepare(`
@@ -456,6 +464,7 @@ export function createSchedule({ waId, body, scheduledAt, repeatType = 'none' })
     body,
     scheduled_at: scheduledAt,
     repeat_type: repeatType,
+    is_active: 1,
     status: 'pending',
     error: null,
     created_at: createdAt,
@@ -506,6 +515,11 @@ export function updateSchedule(id, { waId, body, scheduledAt, repeatType = 'none
 
 export function deleteSchedule(id) {
   const res = stmtDeleteSchedule.run(id);
+  return res.changes > 0;
+}
+
+export function toggleSchedule(id) {
+  const res = stmtToggleSchedule.run(id);
   return res.changes > 0;
 }
 

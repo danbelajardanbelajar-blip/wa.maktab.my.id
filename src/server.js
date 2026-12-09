@@ -35,6 +35,7 @@ import {
   saveSearchSession,
   searchContacts,
   toggleAutoReply,
+  toggleSchedule,
   updateAutoReply,
   updateMessageStatus,
   updateSchedule,
@@ -879,6 +880,19 @@ app.post('/api/schedules/:id/cancel', requireAuth, (req, res) => {
     return res.status(404).json({ error: 'Jadwal tidak ditemukan atau sudah diproses' });
   }
   broadcast('schedule:updated', { id, status: 'cancelled' });
+  return res.json({ ok: true });
+});
+
+app.patch('/api/schedules/:id/toggle', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID jadwal tidak valid' });
+  }
+  const ok = toggleSchedule(id);
+  if (!ok) {
+    return res.status(404).json({ error: 'Jadwal tidak ditemukan' });
+  }
+  broadcast('schedule:updated', { id });
   return res.json({ ok: true });
 });
 

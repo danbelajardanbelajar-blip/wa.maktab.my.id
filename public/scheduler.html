@@ -376,6 +376,7 @@
       el.list.innerHTML = items
         .map((s) => {
           const isExpanded = state.expandedIds.has(s.id);
+          const active = s.is_active === undefined ? true : Boolean(s.is_active);
           return `
             <div class="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/70 transition">
               <div class="min-w-0 flex-1">
@@ -402,6 +403,10 @@
               </div>
 
               <div class="flex items-center gap-2 shrink-0 pt-1 sm:pt-0">
+                <button type="button" data-toggle-id="${s.id}"
+                  class="toggle-sched-btn text-xs px-3 py-1.5 rounded-lg border ${active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'}">
+                  ${active ? 'Aktif' : 'Nonaktif'}
+                </button>
                 <button type="button" data-edit-id="${s.id}"
                   class="edit-sched-btn text-xs text-sky-700 hover:bg-sky-50 px-3 py-1.5 rounded-lg border border-sky-200">
                   Edit
@@ -429,6 +434,22 @@
             state.expandedIds.add(id);
             bodyEl.classList.remove('line-clamp-2');
             btn.textContent = 'Tutup';
+          }
+        });
+      });
+
+      document.querySelectorAll('.toggle-sched-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            const res = await apiFetch(`/api/schedules/${btn.dataset.toggleId}/toggle`, { method: 'PATCH' });
+            if (!res.ok) {
+              const data = await res.json().catch(() => ({}));
+              alert(data.error || 'Gagal mengubah status jadwal');
+            }
+            await loadSchedules();
+          } finally {
+            btn.disabled = false;
           }
         });
       });
